@@ -1,0 +1,27 @@
+# Datos de la unidad existente: Tabla 1 y restricciones de la Sección 3 del enunciado.
+# Datos dados: no se modifican. Unidades indicadas en el nombre de cada clave.
+
+[diseno]
+potencia_bruta_MW = 350.0
+p_vapor_vivo_MPa = 16.7
+T_vapor_vivo_C = 538.0
+p_recalentamiento_frio_MPa = 3.4
+T_recalentado_C = 538.0
+p_condensacion_kPa = 5.0
+T_agua_alimentacion_C = 252.0
+heat_rate_neto_kJ_kWh = 9600.0
+extracciones = 7                  # 3 AP + desaireador + 3 BP
+consumos_propios_frac = 0.06      # fracción de la potencia bruta
+
+[agua_mar]
+T_media_C = 13.5
+T_min_C = 11.0
+T_max_C = 16.5
+
+[restricciones]
+flujo_admision_min_frac = 0.40
+flujo_admision_max_frac = 1.05
+humedad_escape_max = 0.12
+flujo_vol_escape_max_frac = 1.15
+flujo_vol_escape_min_frac = 0.35
+dT_agua_mar_max_K = 8.0

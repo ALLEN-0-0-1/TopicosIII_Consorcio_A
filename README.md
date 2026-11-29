@@ -1,0 +1,65 @@
+# Tópicos III — Repotenciamiento de una unidad a carbón como batería de Carnot (Consorcio A)
+
+Modelo termodinámico, de integración energética y exergoeconómico de la conversión de una unidad
+subcrítica de 350 MW en almacenamiento electrotérmico con sal solar, reutilizando la isla de turbina.
+
+## Instalación y ejecución
+
+Requiere Python 3.11 o superior.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+python -m pytest                   # todas las pruebas deben pasar
+python scripts/generar_figuras.py  # regenera todas las figuras en figuras/
+python scripts/generar_figuras.py --hito 1
+```
+
+## Estructura
+
+| Carpeta | Contenido | Tareas |
+|---|---|---|
+| `propiedades/` | Propiedades: agua y vapor, agua de mar, aire húmedo, sal solar, fluido de la bomba de calor, exergía | T1.1a–f |
+| `ciclo/` | Balance térmico de diseño, calentadores, turbina fuera de diseño, condensador | T1.2–T1.6, T2.1 |
+| `almacenamiento/` | Bomba de calor, resistencias, tanques de sal, generador de vapor de descarga | T2.0, T2.2 |
+| `integracion/` | Pinch: tabla de problema, curvas compuestas, red de intercambiadores, pinch exergético | T3.0–T3.7 |
+| `economia/` | CAPEX, SPECO, despacho y costos nivelados | T4.1–T4.3, T4.5 |
+| `ambiente/` | Huella de carbono, descarga al mar | T4.4 |
+| `parametros/` | Datos del enunciado (`unidad.toml`, `consorcio_a.toml`) y supuestos declarados (`supuestos.toml`) | Todas |
+| `datos/crudos/` | Datos externos sin modificar (p. ej. serie del CEN), con su fuente y fecha de descarga | T4.3a |
+| `datos/procesados/` | Datos limpios generados por script (no se suben) | — |
+| `scripts/` | `generar_figuras.py`: único punto de entrada para figuras y tablas | Todas |
+| `figuras/` | Salida de `generar_figuras.py` (no se sube) | — |
+| `informes/` | Fuentes LaTeX de los informes de hito y final | T1.7, T2.7, T3.8, T4.7 |
+| `tests/` | Pruebas automáticas y validación contra fuentes externas | T1.1g |
+
+## Convenciones
+
+1. **SI estricto en el código**: Pa, K, J/kg. Las conversiones solo al presentar resultados.
+2. **Ningún número mágico**: los datos del enunciado se leen desde `parametros/`. Un supuesto nuevo
+   se declara en `supuestos.toml` con su fuente y la tarea que lo fijó; sin eso, el código falla.
+3. **Errores explícitos**: ninguna función devuelve NaN. Fuera de rango se lanza una excepción con contexto.
+4. **Toda figura del informe sale de `scripts/generar_figuras.py`**: ejes rotulados, unidades y nombre
+   con prefijo de hito (`h1_`, `h2_`, ...).
+5. **Cada función nueva lleva al menos un test.**
+
+## Flujo de trabajo con Git
+
+- `main` siempre funciona: las pruebas pasan y las figuras se regeneran.
+- Cada tarea se trabaja en una rama con su ID: `T1.2-balance-diseno`, `T1.1c-agua-mar`.
+- Los cambios entran a `main` por *pull request*, revisado por otro integrante.
+- El revisor ejecuta las pruebas y verifica que entiende el cambio (Sección 7.5: lo que nadie puede
+  defender se invalida).
+- Mensajes de commit con el ID de la tarea: `T1.3: verificación de consistencia del condensador`.
+- GitHub Actions ejecuta las pruebas y `generar_figuras.py` en cada push (`.github/workflows/tests.yml`).
+
+## Integrantes y roles
+
+| Código | Rol | Integrante |
+|---|---|---|
+| P1 | Ciclo de vapor y turbina; herramienta interactiva | |
+| P2 | Sal, almacenamiento y generador de vapor; exergía | |
+| P3 | Condensador y agua de mar; validación; pinch | |
+| P4 | Bomba de calor, mercado y despacho; sensibilidad | |

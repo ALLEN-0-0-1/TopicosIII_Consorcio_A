@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Resultados regenerables: se generan con scripts/generar_figuras.py, no se suben
+figuras/*
+!figuras/.gitkeep
+datos/procesados/*
+!datos/procesados/.gitkeep
+
+# LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.bbl
+*.blg
+
+# Sistema
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

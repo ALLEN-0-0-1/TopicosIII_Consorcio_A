@@ -1,0 +1,19 @@
+# Supuestos adoptados por el consorcio. "Todo supuesto no declarado se considera un error" (Sección 9).
+# Reglas:
+#   - Cada supuesto lleva valor, fuente/justificación y la tarea que lo fijó.
+#   - Valor pendiente = "nan" (el código falla al usarlo, a propósito).
+#   - Un cambio de valor se registra en la bitácora (T0.3) y se hace en una rama propia.
+
+[estado_muerto]
+T_C = { valor = 13.5, fuente = "Temperatura media anual del agua de mar (Tabla 1)", tarea = "T1.1f" }
+p_kPa = { valor = 101.325, fuente = "Presión atmosférica estándar", tarea = "T1.1f" }
+
+[agua_mar]
+salinidad_g_kg = { valor = "nan", fuente = "Por definir: literatura del Golfo de Arauco", tarea = "T1.1c" }
+
+[condensador]
+TTD_K = { valor = "nan", fuente = "Por definir en la verificación de consistencia", tarea = "T1.3" }
+factor_limpieza = { valor = "nan", fuente = "Por definir (HEI)", tarea = "T1.3" }
+
+[turbina]
+coef_baumann_a = { valor = "nan", fuente = "Por definir desde literatura (ec. 2 del enunciado)", tarea = "T1.4" }

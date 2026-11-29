@@ -1,0 +1,18 @@
+# Datos propios del Consorcio A: Tabla 2 del enunciado. Datos dados: no se modifican.
+
+[almacenamiento]
+horas_descarga_nominal_h = 8.0
+potencia_carga_max_MW = 150.0
+ciclos_por_ano_min = 300
+
+[bomba_calor]
+T_sumidero_max_C = 200.0
+eta_isentropica_compresor = 0.78
+
+[resistencia]
+eficiencia = 0.99
+
+[sal_solar]                       # 60 % NaNO3 / 40 % KNO3
+T_min_uso_C = 290.0
+T_max_uso_C = 565.0
+T_congelacion_C = 238.0
