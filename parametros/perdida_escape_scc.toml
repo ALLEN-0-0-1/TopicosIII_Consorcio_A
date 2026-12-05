@@ -1,0 +1,29 @@
+# Pérdida de escape de la última rueda BP: DATOS DE LITERATURA (no son supuestos).
+# Fuente: Spencer, R. C., Cotton, K. C. y Cannon, C. N. (1963). A method for predicting the
+# performance of steam turbine-generators... 16,500 kW and larger. Journal of Engineering for Power,
+# 85(4), 249-301. Tabla 3 "Tabulated values of exhaust loss" (p. 298 del PDF) y notas de las Figs. 16-18.
+# DOI 10.1115/1.3677341: POR VERIFICAR en el sitio de ASME (no aparece en el PDF).
+# Unidades de la fuente: V_an en ft/s, EL en Btu/lb, diámetros en pulgadas. Se convierten en el código.
+# La curva INCLUYE la caída de rendimiento interno a bajo caudal (nota de las Figs. 16-18): por eso el
+# último grupo BP no lleva además la corrección por u/c.
+
+V_an_ft_s = [128, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 800, 900, 1000, 1100, 1200, 1300, 1400]
+
+[columnas.30in_3600rpm_abajo]
+rpm = 3600
+largo_alabe_in = 30
+diametro_paso_in = 85
+area_por_flujo_ft2 = 55.6
+EL_Btu_lb = [99.21, 88.90, 77.88, 67.65, 50.85, 38.38, 29.83, 23.15, 17.80, 13.60, 11.20, 10.45, 10.75, 12.00, 16.20, 21.17, 26.42, 32.10, 37.55, 42.70, 47.35]
+
+[columnas.38in_1800rpm_abajo]
+rpm = 1800
+largo_alabe_in = 38
+diametro_paso_in = 115
+area_por_flujo_ft2 = 95.3
+EL_Btu_lb = [42.85, 37.80, 32.63, 28.40, 21.60, 16.60, 13.13, 10.55, 9.00, 8.13, 7.89, 8.40, 9.57, 11.40, 16.25, 21.97, 28.00, 34.00, 39.80, 45.18, 49.90]
+
+[ueep]
+# UEEP = ELEP + EL·0,87·(1 - 0,01Y)·(1 - 0,0065Y), Y = humedad en % (Figs. 16-18)
+factor = 0.87
+coef_humedad = 0.65
