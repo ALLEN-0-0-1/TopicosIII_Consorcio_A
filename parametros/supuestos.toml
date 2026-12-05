@@ -7,13 +7,103 @@
 [estado_muerto]
 T_C = { valor = 13.5, fuente = "Temperatura media anual del agua de mar (Tabla 1)", tarea = "T1.1f" }
 p_kPa = { valor = 101.325, fuente = "Presión atmosférica estándar", tarea = "T1.1f" }
+HR = { valor = 0.80, fuente = "Humedad relativa media anual del aire en la costa de Concepción-Coronel, ~80 % (clima oceánico templado; Dirección Meteorológica de Chile, estación Carriel Sur: VERIFICAR el valor del anuario climatológico). Fija la exergía química del agua y del aire húmedo", tarea = "T1.1f" }
+x_CO2 = { valor = 0.00042, fuente = "Fracción molar de CO2 atmosférico 2025 (~420 ppm; NOAA Global Monitoring Laboratory, Mauna Loa). Szargut usaba 0,0003-0,000345: la exergía química del CO2 depende de este valor", tarea = "T1.1f" }
+x_O2_seco = { valor = 0.2095, fuente = "Composición del aire seco (fracciones molares): O2 0,2095, N2 0,7808, Ar 0,0093 (Kotas 1995, The Exergy Method of Thermal Plant Analysis, Tabla de la atmósfera de referencia; Lide, CRC Handbook)", tarea = "T1.1f" }
+x_Ar_seco = { valor = 0.0093, fuente = "Ídem x_O2_seco. El N2 cierra la suma (1 - O2 - Ar - CO2)", tarea = "T1.1f" }
 
 [agua_mar]
-salinidad_g_kg = { valor = "nan", fuente = "Por definir: literatura del Golfo de Arauco", tarea = "T1.1c" }
+salinidad_g_kg = { valor = 33.8, fuente = "Salinidad práctica superficial ~33,6 psu: mediana de las campañas de primavera 2021 (33,57) e invierno 2022 (33,58) en el Golfo de Arauco; verano 34,48 (Vergara et al. 2024, Seasonal hydrographic changes along the Gulf of Arauco (37° S) coast, Gayana 88(2) 154-171; DOI por verificar). Convertida a salinidad absoluta con 35,16504/35 → 33,8 g/kg. Cerca de la desembocadura del Biobío baja de 30 psu, pero la captación de Coronel está en el sector sur. Sensibilidad: ±1 g/kg cambia cp en ~0,1 %", tarea = "T1.1c" }
 
 [condensador]
-TTD_K = { valor = "nan", fuente = "Por definir en la verificación de consistencia", tarea = "T1.3" }
-factor_limpieza = { valor = "nan", fuente = "Por definir (HEI)", tarea = "T1.3" }
+# Hipótesis A de T1.3 (ADOPTADA por el grupo el 3/12/2026), con los valores recalculados en T1.5
+# por ciclo/condensador_planta.calibrar_condensador (calor rechazado del modelo acoplado). El código
+# NO lee UA ni el caudal de aquí: los calcula con los criterios de abajo; los números se declaran
+# para trazabilidad y para el informe. Detalle: scripts/t13_consistencia_condensador.py.
+criterio_UA = { valor = "A", fuente = "UA efectivo calibrado para que p = 5,0 kPa con mar a 13,5 °C y 100 % de carga (Tabla 1). Única hipótesis compatible con la Tabla 1 y con el límite de +15 % de flujo volumétrico de escape en todo el rango estacional (salida de T1.3). Decisión del grupo 3/12/2026", tarea = "T1.3" }
+criterio_caudal = { valor = "dT_8K_a_105", fuente = "Bombas de circulación de velocidad constante; caudal fijado para que el ΔT del mar sea 8 K (límite, Tabla 1/Sección 3) a 105 % de admisión con el peor mar (16,5 °C, resultado de T1.5)", tarea = "T1.3" }
+UA_MW_K = { valor = 28.37, fuente = "RESULTADO de calibrar_condensador (T1.5) con Q_cond de diseño 432,1 MW; T1.3 con Q fijo daba 28,3. Informativo", tarea = "T1.5" }
+caudal_mar_kg_s = { valor = 14106.0, fuente = "RESULTADO de calibrar_condensador (T1.5); T1.3 con Q fijo daba ~14.160 (diferencia 0,4 % por el Q_cond a 105 % con mar caliente). Informativo", tarea = "T1.5" }
+TTD_K = { valor = 11.72, fuente = "RESULTADO de la calibración A en el punto de diseño: T_sat(5 kPa) - 13,5 °C - ΔT_mar 7,65 K. Se declara porque está fuera del rango habitual de diseño (≈3-6 K): el condensador existente es 'pobre' o la Tabla 1 es conservadora", tarea = "T1.3" }
+factor_limpieza = { valor = 0.50, fuente = "Factor EFECTIVO: UA_A / UA de un condensador de referencia con TTD 4,5 K en las mismas condiciones (28,4/56,2 MW/K). Agrupa ensuciamiento por agua de mar, tubos taponados, aire infiltrado y recirculación de la pluma; no es un factor HEI de limpieza puro. Informativo", tarea = "T1.3" }
+UA_constante = { valor = 1, fuente = "1 = U no varía con la carga ni con la temperatura del mar (simplificación usada en T1.3 y T1.5). Refinamiento posible: correcciones HEI o Laskowski (2020), Energy 204 (cita completa por verificar). Con esto la p_cond a baja carga queda algo optimista", tarea = "T1.3" }
+Q_diseno_MW = { valor = 432.0, fuente = "Calor rechazado del balance de diseño de T1.2, cierre A adoptado el 5/12/2026 (incluye el escape de la turbina de la BAA). Fija el caudal y el UA absoluto; no afecta TTD ni presiones (NTU invariante)", tarea = "T1.2" }
 
 [turbina]
-coef_baumann_a = { valor = "nan", fuente = "Por definir desde literatura (ec. 2 del enunciado)", tarea = "T1.4" }
+coef_baumann_a = { valor = 0.6, fuente = "Factor de Baumann de equilibrio ~0,6 para BP con humedad media ponderada >= ~0,03 (Petr y Kolovratnik 2014, Proc IMechE A 228(2) 206-215, doi:10.1177/0957650913512314, Tabla 4: B_mean = 0,561; recomendado 0,6 siguiendo a Kreitmeier). Histórico 0,4-2,5; crece a humedades bajas (<0,02). PROPUESTO 05/12/2026, pendiente confirmación del grupo", tarea = "T1.4" }
+
+# ---------------------------------------------------------------------------
+# T1.2 Balance térmico de diseño. VALORES PROVISIONALES propuestos por el responsable de T1.2,
+# pendientes de confirmación del grupo. Cada uno se justifica en la bitácora.
+# ---------------------------------------------------------------------------
+[condensador_provisional]
+p_kPa = { valor = 5.0, fuente = "Tabla 1. Provisional hasta cerrar la consistencia del condensador (T1.3)", tarea = "T1.2" }
+
+[caldera]
+eta_PCI = { valor = 0.94, fuente = "Rendimiento de caldera de carbón bituminoso pulverizado referido al PCI (LHV): 94 % (Spliethoff 2010, doi:10.1007/978-3-642-02856-4, sec. 4.4.2.2 p. 162 y Tabla 4.2, pérdidas totales 5,9 %; ec. 4.6 define η_B con el LHV). Se convierte a PCS en el código con la composición del carbón. Decisión del grupo 05/12/2026", tarea = "T1.2" }
+H_carbon_frac = { valor = 0.045, fuente = "Fracción másica de hidrógeno de un carbón bituminoso típico, base como se recibe, 4-5 % (Spliethoff 2010, cap. 2). Bocamina II quemaba carbón bituminoso importado: composición real por confirmar", tarea = "T1.2" }
+M_carbon_frac = { valor = 0.10, fuente = "Humedad total de un carbón bituminoso típico, ~10 % (Spliethoff 2010, p. 166 menciona hard coal con ~10 % de humedad)", tarea = "T1.2" }
+PCS_carbon_MJ_kg = { valor = 27.0, fuente = "PCS de carbón bituminoso típico como se recibe, 25-29 MJ/kg (Spliethoff 2010, cap. 2)", tarea = "T1.2" }
+dp_recalentador_frac = { valor = 0.10, fuente = "Caída de presión del recalentador ~8-10 % de la presión de recalentamiento frío (práctica de diseño; Spliethoff 2010)", tarea = "T1.2" }
+
+[generador]
+eta = { valor = 0.985, fuente = "Rendimiento conjunto mecánico y eléctrico de turbogenerador de 350 MW, 98,5-99 % (Bejan, Tsatsaronis y Moran 1996)", tarea = "T1.2" }
+
+[turbina_diseno]
+eta_s_AP = { valor = 0.86, fuente = "Rendimiento isentrópico de cuerpo AP de turbina subcrítica de ~350 MW, 84-88 % (Spliethoff 2010; Cotton 1998)", tarea = "T1.2" }
+eta_s_MP = { valor = 0.91, fuente = "Rendimiento isentrópico de cuerpo MP, 90-92 % (Spliethoff 2010; Cotton 1998)", tarea = "T1.2" }
+eta_s_BP = { valor = 0.88, fuente = "Valor de PARTIDA del rendimiento isentrópico EFECTIVO del cuerpo BP (etapas + humedad + pérdida de escape). Es el parámetro que se CALIBRA contra el heat rate (calibrar(mando=\"eta_BP\")); el valor de diseño es el que devuelve la calibración. Decisión del grupo 05/12/2026. Contraste: estimación de abajo hacia arriba (η seco 0,89-0,91; Baumann a = 1; pérdida de escape 20-45 kJ/kg) da 0,81-0,85. Fuentes: Spencer, Cotton y Cannon (1963), J. Eng. Power 85, 249-301, doi:10.1115/1.3677341 (pérdida de escape y UEEP; DOI por verificar); Petr y Kolovratnik (2014), Proc. IMechE A 228, doi:10.1177/0957650913512314 (pérdida por humedad, Baumann)", tarea = "T1.2" }
+f_fuga_sellos_AP = { valor = 0.01, fuente = "Fuga total de los sellos del cuerpo AP ~1-2 % del vapor vivo; no hace trabajo en AP ni pasa por el recalentador (Cotton 1998)", tarea = "T1.2" }
+frac_fuga_sellos_a_CVS = { valor = 0.1, fuente = "Parte de la fuga AP que termina en el condensador de vapor de sellos; el resto se reinyecta en el cruce MP-BP (disposición típica de balances de fabricante)", tarea = "T1.2" }
+
+[calentadores]
+TTD_AP_K = { valor = -1.7, fuente = "TTD de calentador AP con zona de desobrecalentamiento, -1,7 a 0 K (HEI Standards for Closed Feedwater Heaters)", tarea = "T1.2" }
+TTD_BP_K = { valor = 2.8, fuente = "TTD de calentador BP sin desobrecalentamiento, ~2,8 K (5 °F) (HEI Standards for Closed Feedwater Heaters)", tarea = "T1.2" }
+DCA_K = { valor = 5.6, fuente = "Drain cooler approach ~5,6 K (10 °F) (HEI Standards for Closed Feedwater Heaters)", tarea = "T1.2" }
+dp_extraccion_frac = { valor = 0.05, fuente = "Caída de presión en la tubería de extracción, 3-5 % (práctica de diseño; Cotton 1998)", tarea = "T1.2" }
+
+[bombas]
+p_descarga_BAA_MPa = { valor = 20.0, fuente = "Descarga de la bomba de alimentación: 16,7 MPa + caídas de caldera de domo, economizador y calentadores AP (~3 MPa)", tarea = "T1.2" }
+p_descarga_BC_MPa = { valor = 2.0, fuente = "Descarga de la bomba de condensado: presión del desaireador + caídas del tren BP con margen", tarea = "T1.2" }
+eta_BAA = { valor = 0.83, fuente = "Rendimiento de bomba de alimentación multietapa de gran tamaño, 80-85 %", tarea = "T1.2" }
+eta_BC = { valor = 0.80, fuente = "Rendimiento de bomba de condensado vertical, 75-82 %", tarea = "T1.2" }
+BAA_por_turbina = { valor = 1.0, fuente = "1 = la BAA la mueve una turbina propia alimentada desde el cruce MP-BP y que descarga al condensador principal; 0 = motor eléctrico. Disposición de la planta de referencia de Spliethoff (2010, Tabla 4.1: 1 × 100 % turbine-driven pump). Con 1, el 6 % de consumos propios NO incluye la BAA. Decisión del grupo 05/12/2026", tarea = "T1.2" }
+eta_s_TBAA = { valor = 0.80, fuente = "Rendimiento isentrópico de turbina auxiliar de accionamiento de BAA, 78-82 % (turbinas pequeñas de pocas etapas)", tarea = "T1.2" }
+eta_mec_TBAA = { valor = 0.98, fuente = "Rendimiento mecánico de acoplamiento y cojinetes turbina-bomba", tarea = "T1.2" }
+
+[escape_BP]
+configuracion = { valor = 1, fuente = "DECIDIDO por el grupo 05/12/2026: opción 1. 1 = un cuerpo BP doble flujo, álabe ~1,0 m (recomendado); 2 = dos cuerpos BP doble flujo (4 flujos), álabe ~0,85 m. La configuración real de Bocamina II no se encontró en fuentes públicas: es un supuesto sobre la máquina existente. Análogo: IEM1, 375 MW, Chile, Doosan Škoda, un cuerpo BP doble flujo (Turbomachinery Magazine 2015)", tarea = "T1.4" }
+rpm = { valor = 3000.0, fuente = "Velocidad sincrónica de un turbogenerador de 2 polos en el sistema chileno de 50 Hz (60·f/pares de polos)", tarea = "T1.4" }
+columna_SCC_in = { valor = 30, fuente = "Curva de pérdida de escape de Spencer, Cotton y Cannon (1963), J. Eng. Power 85(4) 249-301, Tabla 3, columna 30 in / 3600 rpm / escape hacia abajo (datos en parametros/perdida_escape_scc.toml). Se elige porque su velocidad periférica (551 m/s en la punta, 407 m/s en el paso) es la más cercana a la de un álabe de 1,0 m a 3000 rpm (582 / 425 m/s). Se escala por semejanza cinemática EL/U² = f(V_an/U) con U en el diámetro medio. OJO: la columna 38 in es de 1800 rpm (Fig. 17), no de 3600. DOI 10.1115/1.3677341 por verificar", tarea = "T1.4" }
+
+[escape_BP_opcion1]
+n_flujos = { valor = 2, fuente = "Un cuerpo BP doble flujo", tarea = "T1.4" }
+largo_alabe_m = { valor = 1.0, fuente = "Álabe de última etapa típico de 3000 rpm para ~350 MW con un doble flujo (familias de 1000-1100 mm de los fabricantes)", tarea = "T1.4" }
+area_por_flujo_m2 = { valor = 8.5, fuente = "Estimada: A = π·D_m·L con D_m ≈ 2,7 m (punta ≈ 3,7 m, U_punta ≈ 580 m/s, en el rango de 3000 rpm). Sin dato real de Bocamina II", tarea = "T1.4" }
+
+[escape_BP_opcion2]
+n_flujos = { valor = 4, fuente = "Dos cuerpos BP doble flujo", tarea = "T1.4" }
+largo_alabe_m = { valor = 0.85, fuente = "Álabe de última etapa más corto, típico de máquinas de 3000 rpm con 4 flujos", tarea = "T1.4" }
+area_por_flujo_m2 = { valor = 6.5, fuente = "Estimada: A = π·D_m·L con D_m ≈ 2,4 m. Sin dato real de Bocamina II", tarea = "T1.4" }
+
+[turbina_fuera_diseno]
+k_velocidad = { valor = 1.0, fuente = "Corrección de η de grupo por relación de velocidades: η/η0 = 1 - k(1 - ν/ν0)², ν = u/c ∝ 1/sqrt(Δh_s). k = 1 es la parábola de la etapa ideal de acción (η ∝ 2ν/ν0 - (ν/ν0)²), Dixon y Hall (2014), Fluid Mechanics and Thermodynamics of Turbomachinery, 7a ed., cap. 4. No se aplica al último grupo BP porque la curva de SCC ya incluye esa caída", tarea = "T1.4" }
+
+[consumos_carga_parcial]
+frac_fija = { valor = 0.5, fuente = "Decisión del grupo 05/12/2026: los consumos propios de diseño (6 % de 350 MW = 21 MW) se separan en una parte fija (servicios, controles, iluminación, compresores de aire, HVAC; no dependen de la carga) y una parte proporcional al caudal de admisión (bombas de condensado y de circulación auxiliares, ventiladores, manejo de combustible). Reparto 50/50 supuesto; se reporta sensibilidad con 0 y 1 (los extremos: 6 % de la bruta siempre / 21 MW fijos)", tarea = "T1.6" }
+
+[sal_solar]
+correlacion = { valor = 1, fuente = "1 = Zavoico (2001), Solar Power Tower Design Basis Document, SAND2001-2100, Sandia National Laboratories, doi:10.2172/786629 (DOI por verificar), Tabla de propiedades de la sal solar 60 % NaNO3 / 40 % KNO3; estándar de facto (NREL SAM, SolarTherm). Elegida por el grupo (módulo C5, 05/12/2026). Validada contra Bauer et al. (2013) y Janz (1988)", tarea = "T1.1d" }
+T_min_validez_C = { valor = 290.0, fuente = "Zavoico declara 300-600 °C. El tanque frío opera a 290 °C (Tabla 2), así que se EXTRAPOLA 10 K bajo el rango, con correlaciones lineales en ρ, cp y k. En esa banda se contrasta contra Bauer et al. (2013) y Janz (1988) en las pruebas. Nunca bajo la congelación (238 °C)", tarea = "T1.1d" }
+T_max_validez_C = { valor = 600.0, fuente = "Límite superior de Zavoico (2001). El uso llega a 565 °C (Tabla 2)", tarea = "T1.1d" }
+
+[bomba_calor_C6]
+# Criterios del barrido de fluidos de C6. NO es el diseño de la bomba de calor: el fluido y las
+# temperaturas se eligen en el Hito 2 (decisión del grupo 05/12/2026: en el Hito 1 solo se presentan alternativas).
+SH_min_K = { valor = 5.0, fuente = "Recalentamiento mínimo en la aspiración del compresor para protegerlo de gotas, 5 K (práctica habitual; Arpagaus et al. 2018, Energy 152, 985-1010, doi:10.1016/j.energy.2018.03.166, DOI por verificar)", tarea = "T1.1e" }
+margen_descarga_K = { valor = 2.0, fuente = "Sobrecalentamiento mínimo en la descarga: con fluidos secos la compresión puede terminar dentro de la campana; se exige vapor al menos 2 K sobre la saturación (criterio propio)", tarea = "T1.1e" }
+margen_critico_K = { valor = 15.0, fuente = "T_crit - T_cond mínimo para operar subcrítico con calor latente útil; regla práctica de 10-20 K (Arpagaus et al. 2018). Descarta R1233zd(E), R1336mzz(Z), R245fa y n-pentano a 205 °C", tarea = "T1.1e" }
+dT_IHX_K = { valor = 5.0, fuente = "Acercamiento mínimo del intercambiador interno líquido-vapor, 5 K (criterio propio de diseño)", tarea = "T1.1e" }
+acercamiento_cond_K = { valor = 5.0, fuente = "Diferencia entre la condensación y la temperatura máxima del sumidero (Tabla 2): T_cond = 200 + 5 °C (criterio propio, a revisar en el Hito 2)", tarea = "T1.1e" }
+T_ev_barrido_bajo_C = { valor = 80.0, fuente = "Caso de barrido de la etapa superior (fuente tibia). No es dato de diseño", tarea = "T1.1e" }
+T_ev_barrido_alto_C = { valor = 120.0, fuente = "Caso de barrido de la etapa superior (fuente más caliente). No es dato de diseño. Pendiente (pedido de Alejandro): agregar otra T_cond, p. ej. 180 °C", tarea = "T1.1e" }

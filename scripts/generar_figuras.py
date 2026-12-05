@@ -4,7 +4,9 @@ Uso:
     python scripts/generar_figuras.py            # todos los hitos
     python scripts/generar_figuras.py --hito 1   # solo un hito
 
-Cada figura es una función que recibe la carpeta de salida y se registra con @figura(hito).
+Cada figura es una función que recibe la carpeta de salida, devuelve la ruta (o lista de rutas)
+que escribió y se registra con @figura(hito). Las funciones del Hito 1 llaman al generar() de cada
+módulo de figuras (propiedades/figuras_*.py, ciclo/figuras_*.py), que es donde está el dibujo.
 Nada se edita a mano: si una figura del informe no sale de aquí, no está en el informe.
 """
 from __future__ import annotations
@@ -60,6 +62,20 @@ def ts_vapor_vivo(salida: Path) -> Path:
     plt.close(fig)
     return ruta
 
+@figura(1)
+def t11_sal_solar(salida: Path) -> list[Path]:
+    """T1.1d (C5): propiedades de la sal solar, Zavoico (2001) contra Bauer (2013) y Janz (1988)."""
+    from propiedades import figuras_propiedades
+    return figuras_propiedades.generar(salida)
+
+
+@figura(1)
+def t11_tabla_c6(salida: Path) -> list[Path]:
+    """T1.1e (C6): tabla de alternativas de fluido para la bomba de calor (datos/procesados)."""
+    sys.path.insert(0, str(RAIZ / "scripts"))
+    import c6_comparacion_fluidos
+    return [c6_comparacion_fluidos.main()]
+
 
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
@@ -73,8 +89,10 @@ def main() -> None:
     for h in hitos:
         for func in REGISTRO[h]:
             t0 = time.time()
-            ruta = func(salida)
-            print(f"[hito {h}] {func.__name__:30s} -> {ruta.name} ({time.time() - t0:.1f} s)")
+            rutas = func(salida)
+            rutas = rutas if isinstance(rutas, list) else [rutas]
+            nombres = ", ".join(r.name for r in rutas)
+            print(f"[hito {h}] {func.__name__:30s} -> {nombres} ({time.time() - t0:.1f} s)")
 
 
 if __name__ == "__main__":
