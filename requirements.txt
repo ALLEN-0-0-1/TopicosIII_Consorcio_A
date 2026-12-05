@@ -1,4 +1,4 @@
-CoolProp>=6.6
+CoolProp>=6.6  # R1336mzz(Z) de C6 requiere >=8.0, que en Windows solo tiene instalador hasta Python 3.12
 numpy>=1.26
 scipy>=1.11
 pandas>=2.1
