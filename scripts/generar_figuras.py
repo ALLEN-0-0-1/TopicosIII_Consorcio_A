@@ -4,8 +4,12 @@ Uso:
     python scripts/generar_figuras.py            # todos los hitos
     python scripts/generar_figuras.py --hito 1   # solo un hito
 
-Cada figura es una función que recibe la carpeta de salida, devuelve la ruta (o lista de rutas)
-que escribió y se registra con @figura(hito). Las funciones del Hito 1 llaman al generar() de cada
+Todo lo que va al informe de un hito queda en una sola carpeta:
+    resultados/hito1/figuras/   cada figura en PDF (vectorial, para LaTeX) y PNG (para mirar)
+    resultados/hito1/tablas/    cada tabla en CSV (Excel) y .tex (con \\input{} en el informe)
+
+Cada generador es una función que recibe la carpeta del hito (resultados/hitoN), devuelve la ruta
+(o lista de rutas) que escribió y se registra con @figura(hito). Las funciones del Hito 1 llaman al generar() de cada
 módulo de figuras (propiedades/figuras_*.py, ciclo/figuras_*.py), que es donde está el dibujo.
 Nada se edita a mano: si una figura del informe no sale de aquí, no está en el informe.
 """
@@ -35,46 +39,74 @@ def figura(hito: int):
 
 # --- Hito 1 ------------------------------------------------------------------
 @figura(1)
-def t11_sal_solar(salida: Path) -> list[Path]:
+def t11_sal_solar(carpeta: Path) -> list[Path]:
     """T1.1d (C5): propiedades de la sal solar, Zavoico (2001) contra Bauer (2013) y Janz (1988)."""
     from propiedades import figuras_propiedades
-    return figuras_propiedades.generar(salida)
+    return figuras_propiedades.generar(carpeta / "figuras")
 
 
 @figura(1)
-def t11_tabla_c6(salida: Path) -> list[Path]:
-    """T1.1e (C6): tabla de alternativas de fluido para la bomba de calor (datos/procesados)."""
+def t11_tabla_validacion(carpeta: Path) -> list[Path]:
+    """T1.1 (validación obligatoria): contraste de C1-C7 con fuentes independientes."""
+    from salidas import tablas_hito1
+    return tablas_hito1.tabla_validacion(carpeta / "tablas")
+
+
+@figura(1)
+def t11_tabla_exergia(carpeta: Path) -> list[Path]:
+    """T1.1f (C7): exergía física de los estados principales del ciclo de diseño."""
+    from salidas import tablas_hito1
+    return tablas_hito1.tabla_exergia(carpeta / "tablas")
+
+
+@figura(1)
+def t11_tabla_c6(carpeta: Path) -> list[Path]:
+    """T1.1e (C6): tabla de alternativas de fluido para la bomba de calor."""
     sys.path.insert(0, str(RAIZ / "scripts"))
     import c6_comparacion_fluidos
-    return [c6_comparacion_fluidos.main()]
+    return c6_comparacion_fluidos.main(carpeta / "tablas")
 
 
 @figura(1)
-def t12_balance(salida: Path) -> list[Path]:
+def t12_balance(carpeta: Path) -> list[Path]:
     """T1.2: reparto de entalpía entre calentadores, tornado de sensibilidad, esquema y T-s."""
     from ciclo import figuras_balance, figuras_planta
-    return figuras_balance.generar(salida) + figuras_planta.generar(salida)
+    return figuras_balance.generar(carpeta / "figuras") + figuras_planta.generar(carpeta / "figuras")
 
 
 @figura(1)
-def t14_turbina(salida: Path) -> list[Path]:
+def t12_tablas(carpeta: Path) -> list[Path]:
+    """T1.2: punto de diseño y extracciones (cierre A, mando η_BP)."""
+    from salidas import tablas_hito1
+    return tablas_hito1.tabla_diseno(carpeta / "tablas")
+
+
+@figura(1)
+def t13_tabla_condensador(carpeta: Path) -> list[Path]:
+    """T1.3: hipótesis A, B y C de calibración del condensador frente a las restricciones."""
+    from salidas import tablas_hito1
+    return tablas_hito1.tabla_condensador(carpeta / "tablas")
+
+
+@figura(1)
+def t14_turbina(carpeta: Path) -> list[Path]:
     """T1.4: capacidad de tragado (Stodola) y pérdida de escape del cuerpo BP."""
     from ciclo import figuras_turbina
-    return figuras_turbina.generar(salida)
+    return figuras_turbina.generar(carpeta / "figuras")
 
 
 @figura(1)
-def t15_condensador_mar(salida: Path) -> list[Path]:
+def t15_condensador_mar(carpeta: Path) -> list[Path]:
     """T1.5: presión de condensación vs carga y mar; restricciones de la turbina."""
     from ciclo import figuras_condensador
-    return figuras_condensador.generar(salida)
+    return figuras_condensador.generar(carpeta / "figuras")
 
 
 @figura(1)
-def t16_curvas_carga(salida: Path) -> list[Path]:
-    """T1.6: heat rate y potencia neta 40-105 %; escribe datos/procesados/T1_6_curva_carga.csv."""
+def t16_curvas_carga(carpeta: Path) -> list[Path]:
+    """T1.6: heat rate y potencia neta 40-105 %; tabla T1_6_curva_carga.csv (insumo del Hito 2)."""
     from ciclo import figuras_carga
-    return figuras_carga.generar(salida, RAIZ / "datos" / "procesados")
+    return figuras_carga.generar(carpeta / "figuras", carpeta / "tablas")
 
 
 # --- Ejecución ---------------------------------------------------------------
@@ -84,12 +116,13 @@ def main() -> None:
     args = ap.parse_args()
     hitos = [args.hito] if args.hito else [1, 2, 3, 4]
 
-    salida = RAIZ / "figuras"
-    salida.mkdir(exist_ok=True)
     for h in hitos:
+        carpeta = RAIZ / "resultados" / f"hito{h}"
+        for sub in ("figuras", "tablas"):
+            (carpeta / sub).mkdir(parents=True, exist_ok=True)
         for func in REGISTRO[h]:
             t0 = time.time()
-            rutas = func(salida)
+            rutas = func(carpeta)
             rutas = rutas if isinstance(rutas, list) else [rutas]
             # Cada PNG tiene su PDF vectorial al lado (salidas/figuras.py): se listan ambos.
             todas = []

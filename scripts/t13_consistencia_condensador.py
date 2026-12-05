@@ -10,7 +10,8 @@ Imprime cuatro resultados:
   4. La presión mínima de condensación que respeta el +15 % de flujo volumétrico de escape.
 
 Advertencias:
-- El calor de diseño Q_DISENO viene del balance calibrado de T1.2 (432 MW, cierre del 5/12/2026).
+- El calor de diseño Q_DISENO, la salinidad y el TTD de referencia se leen de parametros/supuestos.toml.
+  Q viene del balance calibrado de T1.2 (432 MW, cierre del 5/12/2026).
   El hallazgo central (punto 1 y 2) NO depende de Q: solo usa temperaturas.
 - El flujo volumétrico de escape usa una línea de expansión ESTIMADA (cruce a 0,9 MPa,
   rendimientos 0,90 IP y 0,88 BP). Es orden de magnitud hasta que T1.2 y T1.4 la fijen.
@@ -23,7 +24,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
-from parametros import UNIDAD  # noqa: E402
+from parametros import UNIDAD, supuesto  # noqa: E402
 from ciclo import condensador as C  # noqa: E402
 from propiedades import agua as A
 from propiedades import agua_mar as M
@@ -40,10 +41,10 @@ F_MAX = U["restricciones"]["flujo_admision_max_frac"]
 F_MIN = U["restricciones"]["flujo_admision_min_frac"]
 V_MAX = U["restricciones"]["flujo_vol_escape_max_frac"]
 
-# --- Supuestos provisionales de esta verificación (declarados en supuestos.toml) ---------
-Q_DISENO = 432e6      # W   calor al condensador a 100 % (cierre A de T1.2, 5/12/2026; incluye escape de la turbina de la BAA)
-S = 0.034             # kg/kg salinidad provisional (pendiente T1.1c; no cambia la conclusión)
-TTD_REFERENCIA = 4.5  # K   condensador "razonable" de referencia (hipótesis B)
+# --- Supuestos de esta verificación (declarados en parametros/supuestos.toml) -------------
+Q_DISENO = supuesto("condensador", "Q_diseno_MW") * 1e6   # W, cierre A de T1.2 (incluye escape TBAA)
+S = M.salinidad_declarada()                                # kg/kg, 33,8 g/kg (T1.1c)
+TTD_REFERENCIA = supuesto("condensador", "TTD_referencia_K")  # K, condensador de referencia (hipótesis B)
 
 
 def linea_expansion_estimada():
@@ -63,6 +64,53 @@ def biseccion(f, a, b, n=60):
     return 0.5 * (a + b)
 
 
+def caudal_mar() -> float:
+    """Caudal de circulación constante: ΔT = 8 K a 105 % de flujo con el peor mar."""
+    return min(M.caudal_para_dT(F_MAX * Q_DISENO, T, DT_MAX, S=S) for T in (T_MIN, T_MEDIA, T_MAX))
+
+
+def hipotesis() -> list[dict]:
+    """Las tres hipótesis de calibración del condensador, operadas en todo el rango.
+
+    Cada hipótesis fija un UA (constante) con un criterio distinto; luego se recorre mar
+    (11; 13,5; 16,5 °C) × carga (40; 100; 105 %) y se guarda el peor caso de cada restricción.
+    Es la fila que va a la tabla del informe (salidas/tablas_hito1.py).
+    """
+    m_cw = caudal_mar()
+    dT_d = M.T_salida(Q_DISENO, m_cw, T_MEDIA, S=S) - T_MEDIA
+    escape = linea_expansion_estimada()
+    v_d = escape(P_COND).v
+    criterios = [
+        ("A", "5 kPa en diseño (mar 13,5 °C)", P_COND, T_MEDIA),
+        ("B", f"TTD {TTD_REFERENCIA:g} K en diseño".replace(".", ","),
+         C.presion_con_TTD(T_MEDIA, dT_d, TTD_REFERENCIA), T_MEDIA),
+        ("C", "5 kPa en verano (mar 16,5 °C)", P_COND, T_MAX),
+    ]
+    UA = {k: C.UA_desde_punto(Q_DISENO, m_cw, T, p, S) for k, _, p, T in criterios}
+    filas = []
+    for k, texto, _, _ in criterios:
+        V_max, dT_max, p_dis = 0.0, 0.0, {}
+        for T in (T_MIN, T_MEDIA, T_MAX):
+            for f in (F_MIN, 1.0, F_MAX):
+                r = C.presion_condensacion(f * Q_DISENO, m_cw, T, UA[k], S)
+                V_max = max(V_max, f * escape(r.p).v / v_d)
+                dT_max = max(dT_max, r.diag.dT)
+                if f == 1.0:
+                    p_dis[T] = r
+        viola = []
+        if V_max > V_MAX:
+            viola.append(f"V escape {V_max * 100:.0f} % > {V_MAX * 100:.0f} %")
+        # El caudal se dimensiona para ΔT = 8 K justo en el peor caso: la diferencia de ~0,004 K
+        # viene de que caudal_para_dT usa cp medio y presion_condensacion el balance en entalpía.
+        if dT_max > DT_MAX + 0.01:
+            viola.append(f"ΔT mar {dT_max:.2f} K > {DT_MAX:g} K")
+        filas.append(dict(hip=k, criterio=texto, UA=UA[k], UA_rel=UA[k] / UA["B"],
+                          TTD=p_dis[T_MEDIA].diag.TTD, p_min=p_dis[T_MIN].p, p_med=p_dis[T_MEDIA].p,
+                          p_max=p_dis[T_MAX].p, V_max=V_max, dT_max=dT_max,
+                          veredicto="cumple" if not viola else "; ".join(viola)))
+    return filas
+
+
 def main() -> None:
     print("1) TTD exigido por los datos del enunciado (ΔT = 8 K)")
     for T in (T_MIN, T_MEDIA, T_MAX):
@@ -79,7 +127,7 @@ def main() -> None:
         print(f"   TTD {ttd:3.1f} K: " + "  ".join(f"{p:4.2f}" for p in ps))
 
     # Caudal constante: ΔT = 8 K a 105 % de flujo (Q ≈ 1,05 Q_diseño), el peor mar
-    m_cw = min(M.caudal_para_dT(F_MAX * Q_DISENO, T, DT_MAX, S=S) for T in (T_MIN, T_MEDIA, T_MAX))
+    m_cw = caudal_mar()
     dT_d = M.T_salida(Q_DISENO, m_cw, T_MEDIA, S=S) - T_MEDIA
     print(f"\n3) Caudal de circulación {m_cw:,.0f} kg/s  (ΔT a 100 % = {dT_d:.2f} K)")
     escape = linea_expansion_estimada()

@@ -4,7 +4,7 @@ h1_T1_6_heat_rate_potencia.png
     Izquierda: heat rate neto (base PCS, caldera original) frente a la carga, deslizante vs
     estrangulamiento con mar a 13,5 °C; banda gris = presión deslizante entre mar a 11 y 16,5 °C.
     Derecha: potencia neta frente a la carga, mismos casos.
-datos/procesados/T1_6_curva_carga.csv
+resultados/hito1/tablas/h1_T1_6_curva_carga.csv
     Tabla completa (3 temperaturas de mar × 2 modos × 14 cargas): insumo del Hito 2.
 """
 from __future__ import annotations
@@ -44,7 +44,7 @@ def generar(carpeta: Path, carpeta_datos: Path | None = None) -> list[Path]:
     filas = []
     for T in mares.values():
         filas += CC.curva(ref, cond, T + K0)
-    csv = CC.guardar_csv(filas, (carpeta_datos or carpeta.parent / "datos" / "procesados") / "T1_6_curva_carga.csv")
+    csv = CC.guardar_csv(filas, (carpeta_datos or carpeta.parent / "tablas") / "h1_T1_6_curva_carga.csv")
 
     sel = lambda modo, T: [f for f in filas if f.modo == modo and abs(f.T_mar_C - T) < 1e-9]  # noqa: E731
     fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.6))

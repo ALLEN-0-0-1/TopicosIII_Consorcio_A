@@ -155,5 +155,5 @@ def generar(carpeta: Path) -> list[Path]:
 
 
 if __name__ == "__main__":
-    for p in generar(Path("figuras")):
+    for p in generar(Path("resultados") / "hito1" / "figuras"):
         print(p)

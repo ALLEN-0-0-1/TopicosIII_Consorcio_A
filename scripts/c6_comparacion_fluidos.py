@@ -1,7 +1,9 @@
 """C6: tabla comparativa de fluidos para la bomba de calor (sumidero 200 °C).
 
 Ejecutar desde la raíz:   python scripts/c6_comparacion_fluidos.py
-(también la llama scripts/generar_figuras.py). Escribe datos/procesados/C6_comparacion_fluidos.csv.
+(también la llama scripts/generar_figuras.py). Escribe en resultados/hito1/tablas/:
+  h1_C6_comparacion_fluidos.csv  todos los fluidos, con el motivo de cada descarte;
+  h1_C6_comparacion_fluidos.tex  solo los aceptados (la tabla del informe).
 
 Condensación a T_sumidero_max + 5 K (acercamiento supuesto). Dos temperaturas de evaporación de la
 ETAPA SUPERIOR, porque desde el mar (13,5 °C) a 205 °C el salto es de ~190 K y ningún fluido lo hace
@@ -16,7 +18,7 @@ sys.path.insert(0, str(RAIZ))
 
 from parametros import dato, supuesto
 from propiedades import fluido_bc as B
-from salidas.tablas import Columna, escribir_tabla
+from salidas.tablas import Columna, escribir_tabla, escribir_tabla_latex
 from propiedades.agua import PropiedadError
 
 K0 = 273.15
@@ -46,7 +48,8 @@ COLUMNAS = [
 ]
 
 
-def main() -> Path:
+def main(carpeta: Path | None = None) -> list[Path]:
+    carpeta = Path(carpeta or RAIZ / "resultados" / "hito1" / "tablas")
     T_cond = dato("consorcio_a", "bomba_calor", "T_sumidero_max_C") + ACERCAMIENTO_COND + K0
     eta = dato("consorcio_a", "bomba_calor", "eta_isentropica_compresor")
     filas = []
@@ -68,7 +71,14 @@ def main() -> Path:
             filas.append(fila)
     # Primero los aceptados (por T_ev y COP descendente), luego los descartados.
     filas.sort(key=lambda r: (r["estado"] != "aceptado", r["T_ev_C"], -(r.get("COP") or 0)))
-    return escribir_tabla(RAIZ / "datos" / "procesados" / "C6_comparacion_fluidos.csv", filas, COLUMNAS)
+    aceptados = [r for r in filas if r["estado"] == "aceptado"]
+    nota = (f"Ciclo simple con IHX, eta_s = {eta:g}. Descartados (ver CSV): T_crit < T_cond + 15 K. "
+            "Alternativas, no selección: la temperatura de trabajo de la bomba de calor se fija en el Hito 2.")
+    return [escribir_tabla(carpeta / "h1_C6_comparacion_fluidos.csv", filas, COLUMNAS),
+            escribir_tabla_latex(carpeta / "h1_C6_comparacion_fluidos.tex", aceptados,
+                                 [c for c in COLUMNAS if c.clave != "estado"],
+                                 "Alternativas de fluido para la bomba de calor (C6)", "tab:h1_C6_comparacion_fluidos",
+                                 nota, ancho=True)]
 
 
 if __name__ == "__main__":
