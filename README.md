@@ -6,8 +6,10 @@ subcrítica de 350 MW en almacenamiento electrotérmico con sal solar, reutiliza
 ## Instalación y ejecución
 
 **Usa Python 3.12.** El CI corre con 3.12. En Windows, CoolProp 8.x (que trae todos los fluidos de
-C6, p. ej. R1336mzz(Z)) solo tiene instalador hasta Python 3.12: con 3.13 o 3.14 pip instala la 7.2 y
-una prueba se omite. Para ver qué versiones tienes: `py -0` (Windows). Si falta 3.12:
+C6, p. ej. R1336mzz(Z)) solo tiene instalador listo hasta Python 3.12. Con 3.13 o 3.14, pip tiene que
+compilarlo desde el código fuente, lo que solo funciona si hay un compilador de C++ (Visual Studio
+Build Tools); si no lo hay, la instalación falla, y si ya había un CoolProp 7.x se queda con ese y una
+prueba de C6 se omite. Revisa tu versión con `python -c "import CoolProp; print(CoolProp.__version__)"`. Para ver qué versiones tienes: `py -0` (Windows). Si falta 3.12:
 `pymanager install 3.12` o el instalador de python.org (3.12.10, "Windows installer (64-bit)").
 
 Todos los comandos se escriben en una terminal abierta en la carpeta raíz del repositorio (la que
