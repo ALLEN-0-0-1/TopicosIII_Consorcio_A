@@ -32,7 +32,6 @@ Hipótesis (además de las de T1.4 y T1.5)
 """
 from __future__ import annotations
 
-import csv
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -40,6 +39,7 @@ import numpy as np
 
 from ciclo import condensador_planta as CP
 from ciclo import fuera_diseno as F
+from salidas.tablas import Columna, escribir_tabla
 from parametros import dato, supuesto
 
 SEGUNDOS_POR_HORA = 3600.0
@@ -103,11 +103,30 @@ def curva(ref, cond, T_mar: float | None = None, modos=F.MODOS, cargas=None,
     return [punto(ref, cond, float(m), T_mar, modo, frac_fija) for modo in modos for m in cargas]
 
 
+# Columnas de la tabla para personas (salidas/tablas.py): nombre con unidad y decimales con sentido
+# físico. Las fracciones se muestran en % (escala 100).
+COLUMNAS_CSV = [
+    Columna("modo", "Modo de operación"),
+    Columna("T_mar_C", "T agua de mar [°C]", 1),
+    Columna("carga_frac", "Caudal de admisión [% diseño]", 0, 100),
+    Columna("P_bruta_MW", "Potencia bruta [MW]", 1),
+    Columna("consumos_MW", "Consumos propios [MW]", 1),
+    Columna("P_neta_MW", "Potencia neta [MW]", 1),
+    Columna("Q_vapor_MW", "Calor al vapor [MW]", 1),
+    Columna("HR_neto_kJ_kWh", "Heat rate neto PCS [kJ/kWh]", 0),
+    Columna("HR_ciclo_kJ_kWh", "Heat rate del ciclo sin caldera [kJ/kWh]", 0),
+    Columna("eta_neta_ciclo", "Rendimiento neto del ciclo [%]", 2, 100),
+    Columna("p_caldera_MPa", "Presión de caldera [MPa]", 2),
+    Columna("p_cond_kPa", "Presión de condensación [kPa]", 2),
+    Columna("T_agua_alim_C", "T agua de alimentación [°C]", 1),
+    Columna("V_escape_frac", "Flujo volumétrico de escape [% diseño]", 1, 100),
+    Columna("humedad_escape", "Humedad de escape [%]", 2, 100),
+    Columna("dT_mar_K", "Salto del agua de mar [K]", 2),
+    Columna("avisos", "Avisos"),
+]
+
+
 def guardar_csv(filas: list[FilaCurva], ruta: Path) -> Path:
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    with open(ruta, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(asdict(filas[0]).keys()))
-        w.writeheader()
-        for fila in filas:
-            w.writerow({k: (round(v, 5) if isinstance(v, float) else v) for k, v in asdict(fila).items()})
-    return ruta
+    """Tabla legible en Excel (ver salidas/tablas.py), ordenada por modo, mar y carga."""
+    orden = sorted(filas, key=lambda f: (f.modo, f.T_mar_C, f.carga_frac))
+    return escribir_tabla(ruta, [asdict(f) for f in orden], COLUMNAS_CSV)

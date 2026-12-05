@@ -52,6 +52,7 @@ de calor NO se elige en el Hito 1: C6 presenta alternativas (decisión del grupo
 | `parametros/` | Datos del enunciado (`unidad.toml`, `consorcio_a.toml`) y supuestos declarados (`supuestos.toml`) | Todas |
 | `datos/crudos/` | Datos externos sin modificar (p. ej. serie del CEN), con su fuente y fecha de descarga | T4.3a |
 | `datos/procesados/` | Datos limpios generados por script (no se suben) | — |
+| `salidas/` | Formato de las tablas CSV para personas (`;`, coma decimal, unidades en el encabezado) | Todas |
 | `scripts/` | `generar_figuras.py`: único punto de entrada para figuras y tablas | Todas |
 | `figuras/` | Salida de `generar_figuras.py` (no se sube) | — |
 | `informes/` | Fuentes LaTeX de los informes de hito y final | T1.7, T2.7, T3.8, T4.7 |

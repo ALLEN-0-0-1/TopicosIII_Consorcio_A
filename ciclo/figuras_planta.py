@@ -148,8 +148,13 @@ def figura_Ts(ruta: Path) -> Path:
     E = r.estados
     fig, ax = plt.subplots(figsize=(11, 7))
     Tc = CP.PropsSI("Tcrit", "Water"); Ts = np.linspace(280, Tc - 0.01, 300)
-    ax.plot([CP.PropsSI("S", "T", T, "Q", 0, "Water")/1e3 for T in Ts], Ts-K, color="gray", lw=1.2)
-    ax.plot([CP.PropsSI("S", "T", T, "Q", 1, "Water")/1e3 for T in Ts], Ts-K, color="gray", lw=1.2, label="campana de saturación")
+    # Una sola línea: rama líquida, punto crítico y rama de vapor. Con dos líneas separadas que paran
+    # 0,01 K bajo T_crit, la campana quedaba abierta en la cumbre.
+    s_liq = [CP.PropsSI("S", "T", T, "Q", 0, "Water")/1e3 for T in Ts]
+    s_vap = [CP.PropsSI("S", "T", T, "Q", 1, "Water")/1e3 for T in Ts]
+    s_c = CP.PropsSI("S", "T", Tc, "Dmass", CP.PropsSI("rhocrit", "Water"), "Water") / 1e3
+    ax.plot(s_liq + [s_c] + s_vap[::-1], list(Ts-K) + [Tc-K] + list(Ts-K)[::-1], color="gray", lw=1.2,
+            label="campana de saturación")
     def isobara(p, T1, T2, **kw):
         T = np.linspace(T1, T2, 200)
         s = [CP.PropsSI("S", "P", p, "T", t, "Water")/1e3 if abs(t-CP.PropsSI("T","P",p,"Q",0,"Water"))>0.05 else np.nan for t in T]
