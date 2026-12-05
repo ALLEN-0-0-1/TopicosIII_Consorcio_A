@@ -58,6 +58,34 @@ SEGURIDAD_DECLARADA = {"CycloPentane": "A3 (HC, inflamable)", "n-Hexane": "infla
                        "MM": "inflamable, sin clase ASHRAE", "Cyclohexane": "inflamable, sin clase ASHRAE"}
 
 
+def disponible(fluido: str) -> bool:
+    """True si la versión instalada de CoolProp trae la ecuación de estado del fluido.
+
+    Por qué existe: la lista de fluidos cambia entre versiones. R1336mzz(Z) llegó recién en
+    CoolProp 8.0, y en Windows con Python 3.13 o superior pip instala la 7.2 (la 8.x no publica
+    instaladores para esas versiones). Sin esta verificación, CoolProp lanza un ValueError crudo.
+    """
+    try:
+        _constante("Tcrit", fluido)
+    except ValueError:
+        return False
+    return True
+
+
+def _constante(nombre: str, fluido: str) -> float:
+    """Constante del fluido (Tcrit, pcrit, Tmin, Tmax) con error explícito si no existe.
+
+    Convención del repo: ningún error crudo de CoolProp sale de propiedades/; se lanza
+    PropiedadError con contexto (fluido, versión de CoolProp) para que el mensaje se entienda.
+    """
+    try:
+        return CP.PropsSI(nombre, fluido)
+    except ValueError as err:
+        import CoolProp
+        raise PropiedadError(f"{fluido}: no disponible en CoolProp {CoolProp.__version__} "
+                             f"(no se pudo leer {nombre}). Actualice CoolProp o use Python 3.12: {err}") from err
+
+
 def _p(salida, a, va, b, vb, fluido):
     try:
         x = CP.PropsSI(salida, a, va, b, vb, fluido)
@@ -91,11 +119,11 @@ class CicloBC:
 
 
 def ciclo_simple(fluido: str, T_ev: float, T_cond: float, eta_s: float) -> CicloBC:
-    T_crit = CP.PropsSI("Tcrit", fluido)
+    T_crit = _constante("Tcrit", fluido)
     if T_cond > T_crit - MARGEN_CRITICO:
         raise PropiedadError(f"{fluido}: T_crit = {T_crit - 273.15:.1f} °C no deja condensar a "
                              f"{T_cond - 273.15:.1f} °C con margen de {MARGEN_CRITICO} K")
-    T_min = CP.PropsSI("Tmin", fluido)
+    T_min = _constante("Tmin", fluido)
     if T_ev < T_min:
         raise PropiedadError(f"{fluido}: T_ev bajo el mínimo de la ecuación de estado")
     p_ev = _p("P", "T", T_ev, "Q", 1, fluido)
@@ -119,7 +147,7 @@ def ciclo_simple(fluido: str, T_ev: float, T_cond: float, eta_s: float) -> Ciclo
         dh_ihx = h1 - _p("H", "T", T_ev + SH_MIN, "P", p_ev, fluido)
         if h3 - dh_ihx < _p("H", "T", T_ev, "Q", 0, fluido):
             raise PropiedadError(f"{fluido}: el líquido no alcanza a entregar el recalentamiento del IHX")
-    T_max = CP.PropsSI("Tmax", fluido)
+    T_max = _constante("Tmax", fluido)
     if T2 > T_max:
         raise PropiedadError(f"{fluido}: la descarga ({T2 - 273.15:.0f} °C) supera el rango de validez de CoolProp ({T_max - 273.15:.0f} °C)")
     rho1 = _p("D", "T", T1, "P", p_ev, fluido)
@@ -131,4 +159,4 @@ def ciclo_simple(fluido: str, T_ev: float, T_cond: float, eta_s: float) -> Ciclo
         seg = SEGURIDAD_DECLARADA.get(fluido, "sin dato")
     return CicloBC(fluido, T_ev, T_cond, SH, SH - SH_MIN, p_ev, p_c, p_c / p_ev, T2, (h2 - h3) / (h2 - h1),
                    T_cond / (T_cond - T_ev), rho1 * (h2 - h3), h2 - h3, h2 - h1, T_crit,
-                   CP.PropsSI("pcrit", fluido), T_max, seg)
+                   _constante("pcrit", fluido), T_max, seg)

@@ -26,8 +26,19 @@ def test_segunda_ley(f):
 
 @pytest.mark.parametrize("f", ["R1233zd(E)", "R1336mzz(Z)", "R245fa", "n-Pentane"])
 def test_filtro_temperatura_critica(f):
+    if not B.disponible(f):
+        # R1336mzz(Z) solo existe desde CoolProp 8.0. Sin el fluido no se puede probar el filtro de
+        # T_crit (pasaría por el motivo equivocado), así que se omite y se dice por qué.
+        pytest.skip(f"{f} no está en esta versión de CoolProp")
     with pytest.raises(PropiedadError):
         B.ciclo_simple(f, 100 + K0, T_COND, 0.78)
+
+
+def test_fluido_inexistente_da_error_explicito():
+    # Un fluido que CoolProp no conoce debe dar PropiedadError con contexto, no un ValueError crudo.
+    assert not B.disponible("FluidoQueNoExiste")
+    with pytest.raises(PropiedadError, match="no disponible en CoolProp"):
+        B.ciclo_simple("FluidoQueNoExiste", 100 + K0, T_COND, 0.78)
 
 
 def test_fluido_seco_usa_IHX():
