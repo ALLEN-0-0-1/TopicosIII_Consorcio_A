@@ -17,6 +17,28 @@ python scripts/generar_figuras.py  # regenera todas las figuras en figuras/
 python scripts/generar_figuras.py --hito 1
 ```
 
+## Hito 1: qué hay y dónde
+
+| Tarea | Módulo | Pruebas | Salidas (`generar_figuras.py`) |
+|---|---|---|---|
+| T1.1a-c agua, vapor y agua de mar | `propiedades/agua.py`, `agua_mar.py` | `test_agua.py`, `test_validacion_propiedades.py` | — |
+| T1.1c aire húmedo (C2) | `propiedades/aire_humedo.py` | `test_aire_humedo.py` | — |
+| T1.1d sal solar (C5) | `propiedades/sal_solar.py` | `test_sal_solar.py` | `h1_T1_1_sal_solar.png` |
+| T1.1e fluido de la bomba de calor (C6) | `propiedades/fluido_bc.py`, `scripts/c6_comparacion_fluidos.py` | `test_fluido_bc.py` | `C6_comparacion_fluidos.csv` |
+| T1.1f exergía (C7) | `propiedades/exergia.py` | `test_exergia.py` | — |
+| T1.2 balance de diseño | `ciclo/balance_diseno.py` | `test_balance_diseno.py` | `h1_T1_2*.png` |
+| T1.3 condensador | `ciclo/condensador.py`, `scripts/t13_consistencia_condensador.py` | `test_condensador.py` | salida de texto |
+| T1.4 turbina fuera de diseño | `ciclo/turbina.py`, `ciclo/fuera_diseno.py` | `test_turbina_fuera_diseno.py` | `h1_T1_4*.png` |
+| T1.5 condensador acoplado al mar | `ciclo/condensador_planta.py` | `test_condensador_planta.py`, `test_supuestos_condensador.py` | `h1_T1_5*.png` |
+| T1.6 curvas de carga 40-105 % | `ciclo/curvas_carga.py` | `test_curvas_carga.py` | `h1_T1_6*.png`, `T1_6_curva_carga.csv` |
+
+Decisiones del grupo registradas en `parametros/supuestos.toml`: hipótesis A del condensador (3/12/2026),
+cierre A del balance (η caldera desde Spliethoff, 5/12/2026), BP de un cuerpo doble flujo con álabe de
+1,0 m (5/12/2026), consumos propios 50 % fijos + 50 % proporcionales (5/12/2026). El fluido de la bomba
+de calor NO se elige en el Hito 1: C6 presenta alternativas (decisión del grupo 5/12/2026).
+
+`generar_figuras.py --hito 1` tarda ~1,5 min (T1.5 y T1.6 resuelven ~300 balances acoplados).
+
 ## Estructura
 
 | Carpeta | Contenido | Tareas |
