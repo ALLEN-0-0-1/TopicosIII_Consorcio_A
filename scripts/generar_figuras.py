@@ -142,6 +142,38 @@ def t14_turbina(salida: Path) -> list[Path]:
     from ciclo import figuras_turbina
     return figuras_turbina.generar(salida)
 
+@figura(1)
+def t11_sal_solar(salida: Path) -> list[Path]:
+    """T1.1d (C5): propiedades de la sal solar, Zavoico (2001) contra Bauer (2013) y Janz (1988)."""
+    from propiedades import figuras_propiedades
+    return figuras_propiedades.generar(salida)
+
+
+@figura(1)
+def t11_tabla_c6(salida: Path) -> list[Path]:
+    """T1.1e (C6): tabla de alternativas de fluido para la bomba de calor (datos/procesados)."""
+    sys.path.insert(0, str(RAIZ / "scripts"))
+    import c6_comparacion_fluidos
+    return [c6_comparacion_fluidos.main()]
+
+@figura(1)
+def t12_balance(salida: Path) -> list[Path]:
+    """T1.2: reparto de entalpía entre calentadores, tornado de sensibilidad, esquema y T-s."""
+    from ciclo import figuras_balance, figuras_planta
+    return figuras_balance.generar(salida) + figuras_planta.generar(salida)
+
+@figura(1)
+def t14_turbina(salida: Path) -> list[Path]:
+    """T1.4: capacidad de tragado (Stodola) y pérdida de escape del cuerpo BP."""
+    from ciclo import figuras_turbina
+    return figuras_turbina.generar(salida)
+
+@figura(1)
+def t15_condensador_mar(salida: Path) -> list[Path]:
+    """T1.5: presión de condensación vs carga y mar; restricciones de la turbina."""
+    from ciclo import figuras_condensador
+    return figuras_condensador.generar(salida)
+
 
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
