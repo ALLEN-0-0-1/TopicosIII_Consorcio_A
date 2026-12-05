@@ -5,16 +5,41 @@ subcrítica de 350 MW en almacenamiento electrotérmico con sal solar, reutiliza
 
 ## Instalación y ejecución
 
-Requiere Python 3.11 o superior.
+**Usa Python 3.12.** El CI corre con 3.12. En Windows, CoolProp 8.x (que trae todos los fluidos de
+C6, p. ej. R1336mzz(Z)) solo tiene instalador hasta Python 3.12: con 3.13 o 3.14 pip instala la 7.2 y
+una prueba se omite. Para ver qué versiones tienes: `py -0` (Windows). Si falta 3.12:
+`pymanager install 3.12` o el instalador de python.org (3.12.10, "Windows installer (64-bit)").
+
+Todos los comandos se escriben en una terminal abierta en la carpeta raíz del repositorio (la que
+tiene este README). El entorno virtual (`.venv`) se crea una vez; después solo se activa.
+
+### Windows (PowerShell, la terminal por defecto de VS Code)
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python --version                   # debe decir 3.12.x
+```
+
+Si PowerShell dice que "la ejecución de scripts está deshabilitada", corre una sola vez
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` y repite el `activate`. Para borrar un
+entorno mal creado: `Remove-Item -Recurse -Force .venv`.
+
+### Mac o Linux
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python3.12 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+```
 
-python -m pytest                   # todas las pruebas deben pasar
-python scripts/generar_figuras.py  # regenera todas las figuras en figuras/
-python scripts/generar_figuras.py --hito 1
+### Correr pruebas y figuras (cualquier sistema, con `(.venv)` activo)
+
+```bash
+python -m pytest -q                         # todas las pruebas deben pasar
+python scripts/generar_figuras.py --hito 1  # figuras en figuras/ (PDF + PNG), tablas en datos/procesados/
+python scripts/generar_figuras.py           # todos los hitos
 ```
 
 ## Hito 1: qué hay y dónde
