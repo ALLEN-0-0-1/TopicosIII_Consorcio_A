@@ -59,8 +59,9 @@ def figura_reparto(ruta: Path, cfg: Configuracion | None = None) -> Path:
     _estilo(ax)
     ax.axhspan(0.99 * hr0, 1.01 * hr0, color=COLOR_BANDA, zorder=0)
     ax.axhline(hr0, color=COLOR_TEXTO_2, linewidth=1, linestyle="--")
-    ax.text(ts[0], 1.01 * hr0, " banda de cierre ±1 % del garantizado", va="bottom",
-            color=COLOR_TEXTO_2, fontsize=8)
+    # El rótulo va DENTRO de la banda, abajo a la derecha, donde la curva no pasa (antes la curva lo tachaba).
+    ax.text(0.98, 0.04, "banda de cierre ±1 % del garantizado", transform=ax.transAxes, ha="right",
+            va="bottom", color=COLOR_TEXTO_2, fontsize=8)
     ax.plot(ts, hrs, color=COLOR_SERIE, linewidth=2)
     ax.axvline(0, color=COLOR_TEXTO_2, linewidth=0.8)
     ax.set_xlabel("Inclinación del reparto t  (0 = equitativo; > 0 carga los calentadores calientes)")

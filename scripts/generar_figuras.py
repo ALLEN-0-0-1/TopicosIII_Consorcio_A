@@ -21,12 +21,7 @@ sys.path.insert(0, str(RAIZ))
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
 
-from parametros import UNIDAD
-from propiedades import agua as A
-from propiedades.agua import unidades as u
 
 REGISTRO: dict[int, list] = {1: [], 2: [], 3: [], 4: []}
 
@@ -39,29 +34,6 @@ def figura(hito: int):
 
 
 # --- Hito 1 ------------------------------------------------------------------
-@figura(1)
-def ts_vapor_vivo(salida: Path) -> Path:
-    """Ejemplo del flujo de trabajo: campana T-s con el punto de vapor vivo de diseño."""
-    T = np.linspace(u.K(5), u.K(373.9), 200)
-    s_liq = [A.desde_Tx(t, 0).s for t in T]
-    s_vap = [A.desde_Tx(t, 1).s for t in T]
-    d = UNIDAD["diseno"]
-    vv = A.desde_pT(d["p_vapor_vivo_MPa"] * 1e6, u.K(d["T_vapor_vivo_C"]))
-
-    fig, ax = plt.subplots(figsize=(6, 4))
-    ax.plot(np.array(s_liq) / 1e3, u.degC(T), "k-", lw=1)
-    ax.plot(np.array(s_vap) / 1e3, u.degC(T), "k-", lw=1)
-    ax.plot(vv.s / 1e3, u.degC(vv.T), "o", color="C3", label="Vapor vivo de diseño")
-    ax.set_xlabel("Entropía específica s [kJ/(kg·K)]")
-    ax.set_ylabel("Temperatura T [°C]")
-    ax.legend()
-    ax.grid(alpha=0.3)
-    ruta = salida / "h1_ts_vapor_vivo.pdf"
-    fig.tight_layout()
-    fig.savefig(ruta)
-    plt.close(fig)
-    return ruta
-
 @figura(1)
 def t11_sal_solar(salida: Path) -> list[Path]:
     """T1.1d (C5): propiedades de la sal solar, Zavoico (2001) contra Bauer (2013) y Janz (1988)."""

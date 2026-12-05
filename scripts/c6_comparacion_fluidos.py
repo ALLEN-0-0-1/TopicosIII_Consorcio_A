@@ -7,7 +7,7 @@ Condensación a T_sumidero_max + 5 K (acercamiento supuesto). Dos temperaturas d
 ETAPA SUPERIOR, porque desde el mar (13,5 °C) a 205 °C el salto es de ~190 K y ningún fluido lo hace
 en una etapa con COP razonable: hará falta una cascada o una fuente más tibia (decisión del Hito 2).
 """
-import csv
+import CoolProp.CoolProp as CP
 import sys
 from pathlib import Path
 
@@ -16,6 +16,7 @@ sys.path.insert(0, str(RAIZ))
 
 from parametros import dato, supuesto
 from propiedades import fluido_bc as B
+from salidas.tablas import Columna, escribir_tabla
 from propiedades.agua import PropiedadError
 
 K0 = 273.15
@@ -25,29 +26,49 @@ ACERCAMIENTO_COND = supuesto("bomba_calor_C6", "acercamiento_cond_K")
 T_EVAP_C = (supuesto("bomba_calor_C6", "T_ev_barrido_bajo_C"), supuesto("bomba_calor_C6", "T_ev_barrido_alto_C"))
 
 
+# Columnas de la tabla para personas (salidas/tablas.py). Los fluidos descartados conservan su
+# T_crit, que es justamente el motivo del descarte.
+COLUMNAS = [
+    Columna("fluido", "Fluido"),
+    Columna("T_ev_C", "T evaporación [°C]", 0),
+    Columna("T_cond_C", "T condensación [°C]", 0),
+    Columna("T_crit_C", "T crítica [°C]", 1),
+    Columna("p_ev_bar", "p evaporación [bar]", 2),
+    Columna("p_cond_bar", "p condensación [bar]", 2),
+    Columna("razon_p", "Razón de presiones [-]", 1),
+    Columna("T_desc_C", "T descarga compresor [°C]", 0),
+    Columna("SH_IHX_K", "Recalentamiento en IHX [K]", 0),
+    Columna("COP", "COP [-]", 2),
+    Columna("COP_sobre_Carnot", "COP / COP Carnot [-]", 2),
+    Columna("VHC_MJ_m3", "Capacidad volumétrica VHC [MJ/m³]", 2),
+    Columna("seguridad", "Seguridad (ASHRAE 34)"),
+    Columna("estado", "Estado"),
+]
+
+
 def main() -> Path:
     T_cond = dato("consorcio_a", "bomba_calor", "T_sumidero_max_C") + ACERCAMIENTO_COND + K0
     eta = dato("consorcio_a", "bomba_calor", "eta_isentropica_compresor")
     filas = []
     for T_ev in T_EVAP_C:
         for f in CANDIDATOS:
+            fila = dict(fluido=f, T_ev_C=T_ev, T_cond_C=T_cond - K0)
             try:
                 c = B.ciclo_simple(f, T_ev + K0, T_cond, eta)
-                filas.append(dict(fluido=f, T_ev_C=T_ev, T_crit_C=round(c.T_crit - K0, 1), p_ev_bar=round(c.p_ev / 1e5, 2),
-                                  p_cond_bar=round(c.p_cond / 1e5, 2), razon_p=round(c.razon_p, 1),
-                                  T_desc_C=round(c.T_desc - K0, 0), SH_IHX_K=round(c.SH_IHX, 0), COP=round(c.COP, 2),
-                                  COP_sobre_Carnot=round(c.COP / c.COP_carnot, 2), VHC_MJ_m3=round(c.VHC / 1e6, 2),
-                                  seguridad=c.seguridad, descartado=""))
+                fila.update(T_crit_C=c.T_crit - K0, p_ev_bar=c.p_ev / 1e5, p_cond_bar=c.p_cond / 1e5,
+                            razon_p=c.razon_p, T_desc_C=c.T_desc - K0, SH_IHX_K=c.SH_IHX, COP=c.COP,
+                            COP_sobre_Carnot=c.COP / c.COP_carnot, VHC_MJ_m3=c.VHC / 1e6,
+                            seguridad=c.seguridad, estado="aceptado")
             except PropiedadError as e:
-                filas.append(dict(fluido=f, T_ev_C=T_ev, descartado=str(e)))
-    ruta = RAIZ / "datos" / "procesados" / "C6_comparacion_fluidos.csv"
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    campos = list(filas[0].keys())
-    with open(ruta, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=campos)
-        w.writeheader()
-        w.writerows(filas)
-    return ruta
+                fila["estado"] = "descartado: " + str(e).removeprefix(f"{f}: ")
+                try:  # la T_crit explica el descarte; si CoolProp no trae el fluido, queda vacía
+                    fila["T_crit_C"] = CP.PropsSI("Tcrit", f) - K0
+                except ValueError:
+                    pass
+            filas.append(fila)
+    # Primero los aceptados (por T_ev y COP descendente), luego los descartados.
+    filas.sort(key=lambda r: (r["estado"] != "aceptado", r["T_ev_C"], -(r.get("COP") or 0)))
+    return escribir_tabla(RAIZ / "datos" / "procesados" / "C6_comparacion_fluidos.csv", filas, COLUMNAS)
 
 
 if __name__ == "__main__":
