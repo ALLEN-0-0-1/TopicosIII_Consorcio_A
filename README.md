@@ -11,7 +11,10 @@ una prueba se omite. Para ver qué versiones tienes: `py -0` (Windows). Si falta
 `pymanager install 3.12` o el instalador de python.org (3.12.10, "Windows installer (64-bit)").
 
 Todos los comandos se escriben en una terminal abierta en la carpeta raíz del repositorio (la que
-tiene este README). El entorno virtual (`.venv`) se crea una vez; después solo se activa.
+tiene este README). El entorno virtual (`.venv`) es una carpeta con su propio Python y sus propias
+librerías, solo para este proyecto: así las versiones no chocan con otros proyectos y todos usan lo
+mismo que el CI. Se crea una vez; después, en cada terminal nueva, solo se activa (aparece `(.venv)`
+al inicio de la línea). No aísla tus archivos: si se daña, se borra y se crea de nuevo sin perder nada.
 
 ### Windows (PowerShell, la terminal por defecto de VS Code)
 
