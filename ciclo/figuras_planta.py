@@ -23,6 +23,7 @@ from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle
 
 from ciclo.balance_diseno import calibrar
 from parametros import supuesto
+from salidas.figuras import guardar  # noqa: E402
 
 K = 273.15  # solo para mostrar °C en las etiquetas
 
@@ -136,7 +137,7 @@ def figura_esquema(ruta: Path) -> Path:
     ax.set_title(f"T1.2 · Balance térmico de diseño reconstruido (reparto equitativo, η_s BP calibrado): heat rate neto {hr} kJ/kWh",
                  fontsize=13, loc="left")
     fig.tight_layout()
-    fig.savefig(ruta, dpi=150)
+    guardar(fig, ruta, dpi=150)
     plt.close(fig)
     return ruta
 
@@ -186,7 +187,7 @@ def figura_Ts(ruta: Path) -> Path:
     ax.grid(alpha=.3); ax.legend(loc="upper left", fontsize=9)
     ax.set_title("T1.2 · Ciclo Rankine con recalentamiento y 7 extracciones (diseño reconstruido)", loc="left")
     fig.tight_layout()
-    fig.savefig(ruta, dpi=150)
+    guardar(fig, ruta, dpi=150)
     plt.close(fig)
     return ruta
 

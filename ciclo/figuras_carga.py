@@ -20,6 +20,7 @@ from ciclo import condensador_planta as CP  # noqa: E402
 from ciclo import curvas_carga as CC  # noqa: E402
 from ciclo import fuera_diseno as F  # noqa: E402
 from parametros import dato  # noqa: E402
+from salidas.figuras import guardar  # noqa: E402
 
 K0 = 273.15
 COL = {"deslizante": "#257de0", "estrangulamiento": "#f47230"}
@@ -68,6 +69,6 @@ def generar(carpeta: Path, carpeta_datos: Path | None = None) -> list[Path]:
     ax[0].legend(fontsize=8, frameon=False)
     fig.tight_layout()
     ruta = carpeta / "h1_T1_6_heat_rate_potencia.png"
-    fig.savefig(ruta, dpi=200)
+    guardar(fig, ruta, dpi=200)
     plt.close(fig)
     return [ruta, csv]

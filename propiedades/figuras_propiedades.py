@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from propiedades import sal_solar as S  # noqa: E402
+from salidas.figuras import guardar  # noqa: E402
 
 K0, R = 273.15, 8.314
 C = {"Zavoico (2001), adoptada": "#257de0", "Bauer et al. (2013)": "#f47230", "Janz (1988)": "#00b894"}
@@ -58,6 +59,6 @@ def generar(carpeta: Path) -> list[Path]:
     fig.suptitle("Sal solar 60/40: correlación adoptada y fuentes de contraste (rango de uso 290-565 °C)", fontsize=11)
     fig.tight_layout()
     ruta = carpeta / "h1_T1_1_sal_solar.png"
-    fig.savefig(ruta, dpi=200)
+    guardar(fig, ruta, dpi=200)
     plt.close(fig)
     return [ruta]

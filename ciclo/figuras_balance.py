@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from ciclo.balance_diseno import (Configuracion, calibrar, heat_rate_objetivo, reparto_inclinado,  # noqa: E402
                                   resolver, SEGUNDOS_POR_HORA)
 from propiedades.agua import PropiedadError  # noqa: E402
+from salidas.figuras import guardar  # noqa: E402
 
 COLOR_SERIE = "#257de0"
 COLOR_TEXTO_2 = "#666666"
@@ -68,7 +69,7 @@ def figura_reparto(ruta: Path, cfg: Configuracion | None = None) -> Path:
     ax.set_ylabel("Heat rate neto (kJ/kWh)")
     ax.set_title("Heat rate frente al reparto de extracciones", loc="left", fontsize=10)
     fig.tight_layout()
-    fig.savefig(ruta, dpi=200)
+    guardar(fig, ruta, dpi=200)
     plt.close(fig)
     return ruta
 
@@ -96,7 +97,7 @@ def figura_tornado(ruta: Path, cfg: Configuracion | None = None) -> Path:
     ax.set_xlabel("Cambio del heat rate neto (%)  ·  zona gris = banda de cierre ±1 %")
     ax.set_title(f"Sensibilidad del heat rate (base {base:.0f} kJ/kWh)", loc="left", fontsize=10)
     fig.tight_layout()
-    fig.savefig(ruta, dpi=200)
+    guardar(fig, ruta, dpi=200)
     plt.close(fig)
     return ruta
 

@@ -91,7 +91,13 @@ def main() -> None:
             t0 = time.time()
             rutas = func(salida)
             rutas = rutas if isinstance(rutas, list) else [rutas]
-            nombres = ", ".join(r.name for r in rutas)
+            # Cada PNG tiene su PDF vectorial al lado (salidas/figuras.py): se listan ambos.
+            todas = []
+            for r in rutas:
+                todas.append(r)
+                if r.suffix == ".png" and r.with_suffix(".pdf").exists():
+                    todas.append(r.with_suffix(".pdf"))
+            nombres = ", ".join(r.name for r in todas)
             print(f"[hito {h}] {func.__name__:30s} -> {nombres} ({time.time() - t0:.1f} s)")
 
 
