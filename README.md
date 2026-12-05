@@ -3,49 +3,140 @@
 Modelo termodinámico, de integración energética y exergoeconómico de la conversión de una unidad
 subcrítica de 350 MW en almacenamiento electrotérmico con sal solar, reutilizando la isla de turbina.
 
-## Instalación y ejecución
+## Instalación y ejecución (paso a paso)
 
-**Usa Python 3.12.** El CI corre con 3.12. En Windows, CoolProp 8.x (que trae todos los fluidos de
-C6, p. ej. R1336mzz(Z)) solo tiene instalador listo hasta Python 3.12. Con 3.13 o 3.14, pip tiene que
-compilarlo desde el código fuente, lo que solo funciona si hay un compilador de C++ (Visual Studio
-Build Tools); si no lo hay, la instalación falla, y si ya había un CoolProp 7.x se queda con ese y una
-prueba de C6 se omite. Revisa tu versión con `python -c "import CoolProp; print(CoolProp.__version__)"`. Para ver qué versiones tienes: `py -0` (Windows). Si falta 3.12:
-`pymanager install 3.12` o el instalador de python.org (3.12.10, "Windows installer (64-bit)").
+Esta guía es para **Windows con VS Code**, que es lo que usa el grupo. Cada comando está en su propio
+recuadro: pasa el mouse sobre él, haz clic en el ícono de copiar (arriba a la derecha del recuadro),
+pégalo en la terminal con clic derecho o `Ctrl + V` y presiona Enter. Ejecuta **uno a la vez** y
+espera a que termine antes de pasar al siguiente.
 
-Todos los comandos se escriben en una terminal abierta en la carpeta raíz del repositorio (la que
-tiene este README). El entorno virtual (`.venv`) es una carpeta con su propio Python y sus propias
-librerías, solo para este proyecto: así las versiones no chocan con otros proyectos y todos usan lo
-mismo que el CI. Se crea una vez; después, en cada terminal nueva, solo se activa (aparece `(.venv)`
-al inicio de la línea). No aísla tus archivos: si se daña, se borra y se crea de nuevo sin perder nada.
+Todos usamos **Python 3.12**, la misma versión del CI, para que el código corra igual en todos los
+computadores. Con 3.13 o superior, CoolProp 8 no tiene instalador listo en Windows y la instalación
+puede fallar.
 
-### Windows (PowerShell, la terminal por defecto de VS Code)
+### 1. Descargar el repositorio
+
+1. En la página del repositorio en GitHub, haz clic en el botón verde **Code** y luego en
+   **Download ZIP**.
+2. Ve a tu carpeta de Descargas, haz clic derecho en `TopicosIII_Consorcio_A-main.zip` y elige
+   **Extraer todo**. Mueve la carpeta extraída a donde quieras trabajar (por ejemplo, Documentos).
+3. Abre VS Code, ve a **File → Open Folder** y elige la carpeta `TopicosIII_Consorcio_A-main`
+   (la que tiene este README adentro, no una carpeta que la contenga).
+4. Abre una terminal: **Terminal → New Terminal**. Aparece abajo, y la línea debe terminar en
+   `TopicosIII_Consorcio_A-main>`.
+
+> Si ya tienes Git instalado, en vez del .zip puedes clonar el repositorio; los pasos siguientes son iguales.
+
+### 2. Instalar Python 3.12 (solo la primera vez)
+
+Revisa qué versiones de Python tienes:
+
+```powershell
+py -0
+```
+
+Si en la lista aparece **`-V:3.12`**, salta al paso 3. Si no aparece (o el comando no existe),
+instala Python 3.12 con:
+
+```powershell
+pymanager install 3.12
+```
+
+La primera vez, `pymanager` puede hacer algunas preguntas de configuración: responde `n` a todas
+(en particular a "Install CPython now?", que instalaría la versión más nueva y no la 3.12). Si
+`pymanager` no existe, descarga el instalador desde
+<https://www.python.org/downloads/release/python-31210/> (al final de la página, **Windows installer
+(64-bit)**), ábrelo, **no** marques "Add python.exe to PATH" y haz clic en **Install Now**.
+
+Cierra la terminal (ícono de basurero), abre una nueva (**Terminal → New Terminal**) y comprueba de
+nuevo con `py -0` que aparezca `-V:3.12`.
+
+### 3. Permitir que PowerShell active entornos (solo la primera vez)
+
+PowerShell bloquea los scripts por defecto, incluido el que activa el entorno virtual. Este comando
+los permite solo para tu usuario (no necesita ser administrador). Si pregunta, responde `S` y Enter.
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+### 4. Crear el entorno virtual e instalar las librerías (solo la primera vez)
+
+El entorno virtual (`.venv`) es una carpeta con su propio Python y sus propias librerías, solo para
+este proyecto: así las versiones no chocan con otros proyectos y todos usan lo mismo que el CI. No
+aísla tus archivos: si se daña, se borra y se crea de nuevo sin perder nada.
+
+Crea el entorno con Python 3.12:
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python --version                   # debe decir 3.12.x
 ```
 
-Si PowerShell dice que "la ejecución de scripts está deshabilitada", corre una sola vez
-`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` y repite el `activate`. Para borrar un
-entorno mal creado: `Remove-Item -Recurse -Force .venv`.
+Actívalo:
+
+```powershell
+.venv\Scripts\activate
+```
+
+Ahora la línea de la terminal empieza con **`(.venv)`**. Instala las librerías (tarda un par de minutos):
+
+```powershell
+pip install -r requirements.txt
+```
+
+Comprueba la versión de Python (debe decir `Python 3.12.x`):
+
+```powershell
+python --version
+```
+
+Y la de CoolProp (debe decir `8.1.0` o superior):
+
+```powershell
+python -c "import CoolProp; print(CoolProp.__version__)"
+```
+
+### 5. Correr las pruebas
+
+```powershell
+python -m pytest -q
+```
+
+Debe terminar con **`passed`** en verde y sin `failed`. Una `F` en la línea de puntos es una prueba
+que falló: pytest muestra cuál y por qué al final.
+
+### 6. Generar las figuras y tablas
+
+```powershell
+python scripts/generar_figuras.py --hito 1
+```
+
+Tarda cerca de un minuto. Las figuras quedan en `figuras/` (cada una en `.pdf` para el informe y
+`.png` para mirar rápido) y las tablas en `datos/procesados/` (se abren directo en Excel).
+
+### Las próximas veces
+
+Abre la carpeta en VS Code y una terminal nueva. Si la línea no empieza con `(.venv)`, actívalo:
+
+```powershell
+.venv\Scripts\activate
+```
+
+Y luego corre el paso 5 o el 6.
+
+### Si algo falla
+
+| Mensaje | Qué pasó | Solución |
+|---|---|---|
+| `la ejecución de scripts está deshabilitada` | Falta el paso 3 | Haz el paso 3 y repite el `activate` |
+| `No module named 'CoolProp'` (u otra librería) | El entorno no está activo | Activa `.venv` (no aparece `(.venv)`) |
+| `python --version` dice 3.13 o 3.14 | El entorno se creó con otro Python | Borra el entorno con `Remove-Item -Recurse -Force .venv` y repite el paso 4 |
+| `No module named 'parametros'` | La terminal no está en la carpeta del repositorio | Abre la carpeta correcta (paso 1.3) |
 
 ### Mac o Linux
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-### Correr pruebas y figuras (cualquier sistema, con `(.venv)` activo)
-
-```bash
-python -m pytest -q                         # todas las pruebas deben pasar
-python scripts/generar_figuras.py --hito 1  # figuras en figuras/ (PDF + PNG), tablas en datos/procesados/
-python scripts/generar_figuras.py           # todos los hitos
-```
+Mismos pasos, con estos comandos: `python3.12 -m venv .venv`, luego `source .venv/bin/activate`, luego
+`pip install -r requirements.txt`. Los pasos 5 y 6 son iguales.
 
 ## Hito 1: qué hay y dónde
 
