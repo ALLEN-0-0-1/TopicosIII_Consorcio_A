@@ -21,6 +21,7 @@ import numpy as np  # noqa: E402
 from ciclo import condensador_planta as CP  # noqa: E402
 from ciclo import fuera_diseno as F  # noqa: E402
 from parametros import dato  # noqa: E402
+from salidas.figuras import guardar  # noqa: E402
 
 K0 = 273.15
 AZULES = ["#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]  # rampa secuencial (dataviz)
@@ -70,7 +71,7 @@ def figura_presion(ref, cond, ruta: Path):
     ax[1].legend(fontsize=8, frameon=False)
     _estilo(ax[1])
     fig.tight_layout()
-    fig.savefig(ruta, dpi=200)
+    guardar(fig, ruta, dpi=200)
     plt.close(fig)
 
 
@@ -98,7 +99,7 @@ def figura_restricciones(ref, cond, ruta: Path):
         a.legend(fontsize=8, frameon=False, loc="lower right")
         _estilo(a)
     fig.tight_layout()
-    fig.savefig(ruta, dpi=200)
+    guardar(fig, ruta, dpi=200)
     plt.close(fig)
 
 

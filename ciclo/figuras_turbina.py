@@ -27,6 +27,7 @@ import numpy as np  # noqa: E402
 from ciclo import fuera_diseno as F  # noqa: E402
 from ciclo.turbina import EscapeBP  # noqa: E402
 from parametros import dato  # noqa: E402
+from salidas.figuras import guardar  # noqa: E402
 
 # Paleta categórica validada (skill dataviz, palette.md), en orden fijo
 C1, C2, C3, C4 = "#257de0", "#f47230", "#00b894", "#f2a600"
@@ -95,7 +96,7 @@ def figura_tragado(ref, puntos, ruta: Path):
     ax[1].legend(fontsize=8, frameon=False)
     _estilo(ax[1])
     fig.tight_layout()
-    fig.savefig(ruta, dpi=200)
+    guardar(fig, ruta, dpi=200)
     plt.close(fig)
 
 
@@ -135,7 +136,7 @@ def figura_escape(ref, puntos, ruta: Path, refs_opciones: dict):
     ax[1].set_title("Opciones de configuración e incertidumbre de la curva", fontsize=10)
     ax[1].legend(fontsize=7.5, frameon=False, loc="upper center")
     fig.tight_layout()
-    fig.savefig(ruta, dpi=200)
+    guardar(fig, ruta, dpi=200)
     plt.close(fig)
 
 
