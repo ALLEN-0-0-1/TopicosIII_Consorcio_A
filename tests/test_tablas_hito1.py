@@ -42,7 +42,7 @@ def test_validacion_cumple_o_explica(filas_validacion):
 def test_validacion_explicadas_son_solo_sal(filas_validacion):
     # Hoy las únicas desviaciones > 0,5 % son de la sal solar (ρ contra Frantz, cp, μ, k). Si aparece otra, el
     # informe debe explicarla: esta prueba obliga a mirarla en vez de dejarla pasar.
-    explicadas = {(r["cap"], r["prop"]) for r in filas_validacion if r["estado"].startswith("explicada")}
+    explicadas = {(r["cap"], r["prop"]) for r in filas_validacion if r["estado"].startswith("explicación")}
     assert explicadas == {("C5", "ρ"), ("C5", "cp"), ("C5", "μ"), ("C5", "k")}
 
 

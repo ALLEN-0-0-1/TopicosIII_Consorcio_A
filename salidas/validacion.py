@@ -71,12 +71,12 @@ NOMBRE_CAP = {"C1": "C1 Agua y vapor", "C2": "C2 Aire húmedo", "C3": "C3 Agua d
 
 
 def _fila(cap, prop, cond, unidad, modelo, ref, fuente, tol=TOL, explicacion=""):
-    """Una fila. La desviación es relativa a la referencia, en %. Estado: cumple o explicada."""
+    """Una fila. La desviación es relativa a la referencia, en %. Estado: cumple o explicación."""
     desv = abs(modelo / ref - 1.0) * 100
     if desv <= tol * 100 + 1e-12:
         estado = "cumple"
     elif explicacion:
-        estado = f"explicada: {explicacion}"
+        estado = f"explicación: {explicacion}"
     else:
         estado = "NO CUMPLE"
     return dict(cap=cap, prop=prop, cond=cond, unidad=unidad, modelo=modelo, ref=ref, desv=desv,
@@ -286,10 +286,10 @@ def resumen(filas: list[dict]) -> list[dict]:
         if not sub:
             continue
         fuentes = sorted({r["fuente"].split(",")[0] for r in sub})
-        expl = [r for r in sub if r["estado"].startswith("explicada")]
+        expl = [r for r in sub if r["estado"].startswith("explicación")]
         mal = [r for r in sub if r["estado"] == "NO CUMPLE"]
         estado = ("NO CUMPLE" if mal else
-                  f"{len(expl)} de {len(sub)} fuera de tolerancia, explicadas" if expl else "cumple")
+                  f"{len(expl)} de {len(sub)} fuera de tolerancia, con explicación" if expl else "cumple")
         out.append(dict(cap=nombre, n=len(sub), desv_max=max(r["desv"] for r in sub),
                         fuentes="; ".join(fuentes), estado=estado))
     return out
