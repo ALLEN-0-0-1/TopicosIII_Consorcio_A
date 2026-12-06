@@ -38,7 +38,7 @@ def tabla_validacion(carpeta: Path) -> list[Path]:
     """Tabla completa (anexo) y resumen por capacidad (cuerpo del informe)."""
     filas = V.puntos()
     nota = ("Desviación = |modelo/referencia - 1|. Tolerancia declarada del proyecto: 0,5 %. "
-            "Las filas 'explicada' superan la tolerancia y se justifican en el texto. "
+            "Las filas con 'explicación' superan la tolerancia y se justifican en el texto. "
             "Fuentes completas en salidas/validacion.py.")
     return (escribir_ambas(carpeta, "h1_T1_1_validacion_completa", filas, V.COLUMNAS,
                            "Validación del módulo de propiedades contra fuentes independientes", nota, ancho=True)
