@@ -3,8 +3,8 @@
 h1_T1_1_sal_solar.png: ρ, cp, μ y k de la sal solar según Zavoico (2001, el modelo adoptado) y las
 fuentes de contraste Frantz et al. (2023), Bauer et al. (2013) y Janz (1988).
 
-Cada curva se dibuja SOLO en el rango de temperatura para el que su fuente la define (decisión de
-Alejandro, 06/12/2026): nada se extrapola. Por eso las curvas no empiezan ni terminan juntas. El
+Cada curva se dibuja SOLO en el rango de temperatura para el que su fuente la define: nada
+se extrapola. Por eso las curvas no empiezan ni terminan juntas. El
 rango de uso del proyecto (290-565 °C, Tabla 2) va sombreado, y la banda 290-300 °C, donde el modelo
 adoptado no está definido, va rayada para que se vea que es un vacío, no un error de la figura.
 

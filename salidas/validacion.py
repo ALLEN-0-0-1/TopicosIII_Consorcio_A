@@ -226,7 +226,7 @@ def puntos() -> list[dict]:
 
     # --- C5 sal solar -----------------------------------------------------------------------
     # Cada fuente se compara con Zavoico SOLO donde las dos están definidas y dentro del rango de uso
-    # (nada se extrapola; decisión de Alejandro 06/12/2026). Las fuentes y sus rangos están en
+    # (nada se extrapola). Las fuentes y sus rangos están en
     # propiedades/sal_solar_fuentes.py y parametros/supuestos.toml [sal_solar_fuentes].
     f.extend(_filas_sal())
 

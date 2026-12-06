@@ -11,7 +11,7 @@ Imprime cuatro resultados:
 
 Advertencias:
 - El calor de diseño Q_DISENO, la salinidad y el TTD de referencia se leen de parametros/supuestos.toml.
-  Q viene del balance calibrado de T1.2 (432 MW, cierre del 5/12/2026).
+  Q viene del balance calibrado de T1.2 (432 MW, cierre A).
   El hallazgo central (punto 1 y 2) NO depende de Q: solo usa temperaturas.
 - El flujo volumétrico de escape usa una línea de expansión ESTIMADA (cruce a 0,9 MPa,
   rendimientos 0,90 IP y 0,88 BP). Es orden de magnitud hasta que T1.2 y T1.4 la fijen.

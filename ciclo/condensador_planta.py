@@ -18,7 +18,7 @@ Se resuelve por punto fijo en p_cond:
 
 Converge en pocas iteraciones porque Q_cond cambia poco con p_cond (≈0,3 % por kPa).
 
-Modelo del condensador: hipótesis A de T1.3 (adoptada el 3/12/2026)
+Modelo del condensador: hipótesis A de T1.3 (adoptada)
 ------------------------------------------------------------------
 - UA constante, calibrado para 5,0 kPa con mar a 13,5 °C al 100 % de carga.
 - Caudal de agua de mar constante (bombas de velocidad fija), elegido para que el salto del mar sea

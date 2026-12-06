@@ -95,7 +95,7 @@ class Configuracion:
             T_vivo=agua.unidades.K(d("T_vapor_vivo_C")),
             p_rh_frio=d("p_recalentamiento_frio_MPa") * 1e6,
             T_rh=agua.unidades.K(d("T_recalentado_C")),
-            # 5 kPa de la Tabla 1, leído como supuesto: T1.3 lo confirmó con la hipótesis A (03/12/2026).
+            # 5 kPa de la Tabla 1, leído como supuesto: T1.3 lo confirmó con la hipótesis A.
             p_cond=supuesto("condensador_provisional", "p_kPa") * 1e3,
             T_agua_alim=agua.unidades.K(d("T_agua_alimentacion_C")),
             consumos_frac=d("consumos_propios_frac"),

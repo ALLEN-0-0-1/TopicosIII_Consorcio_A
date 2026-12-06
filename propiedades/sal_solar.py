@@ -1,7 +1,7 @@
 """Propiedades de la sal solar, 60 % NaNO3 / 40 % KNO3 en masa (capacidad C5 del enunciado).
 
-Origen: módulo "sal_solarV1" y comparación "comparacion_fuentesV2" escritos por el grupo
-(05/12/2026), adaptados a las convenciones del repositorio: temperatura en K, PropiedadError, rango
+Origen: módulo "sal_solarV1" y comparación "comparacion_fuentesV2" escritos por el grupo,
+adaptados a las convenciones del repositorio: temperatura en K, PropiedadError, rango
 leído de supuestos.toml, y se agregan Δh y Δs, que hacen falta para los balances de energía del
 almacenamiento y para la exergía (C7).
 
@@ -14,9 +14,9 @@ el estándar de diseño de centrales de torre (las usan NREL SAM y SolarTherm). 
     μ  = (22,714 - 0,120·T + 2,281e-4·T² - 1,474e-7·T³)·1e-3   Pa·s
     k  = 0,443 + 1,9e-4·T                                W/(m·K)
 Rango declarado por la fuente: 300-600 °C (573-873 K; Serrano-López et al. 2013, doi:10.1016/j.cep.2013.07.008).
-El modelo se usa SOLO en ese rango (decisión de Alejandro, 06/12/2026: no se extrapola). Ojo: el rango
+El modelo se usa SOLO en ese rango (no se extrapola). Ojo: el rango
 de uso del proyecto es 290-565 °C (Tabla 2), así que la banda 290-300 °C del tanque frío queda sin
-modelo adoptado y una llamada ahí lanza PropiedadError. Decisión de Alejandro (06/12/2026): el tanque
+modelo adoptado y una llamada ahí lanza PropiedadError. Supuesto: el tanque
 frío opera a 300 °C (supuestos.toml [sal_solar] T_tanque_frio_C), así que la banda no se usa.
 
 Fuentes de contraste (Frantz et al. 2023, Bauer et al. 2013, Janz 1988): propiedades/sal_solar_fuentes.py,

@@ -3,7 +3,7 @@
 Antes vivían como scripts sueltos (explicacion-etapa2/fig_t12_esquema.py y fig_t12_Ts.py). Se
 movieron aquí para que scripts/generar_figuras.py las regenere junto con todas las demás (exigencia
 de la Sección 7.1: toda figura del informe sale de ese script). No cambian ningún resultado: dibujan
-el balance de diseño calibrado (ciclo/balance_diseno.calibrar, alternativa A del 05/12/2026).
+el balance de diseño calibrado (ciclo/balance_diseno.calibrar, alternativa A).
 
 Todas las etiquetas numéricas (presiones, temperaturas, caudales, humedad) se leen de los estados
 del balance o de supuestos.toml: si un supuesto cambia, la figura cambia con él. Las coordenadas
