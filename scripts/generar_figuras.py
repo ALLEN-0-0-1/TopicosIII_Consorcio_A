@@ -7,6 +7,7 @@ Uso:
 Todo lo que va al informe de un hito queda en una sola carpeta:
     resultados/hito1/figuras/   cada figura en PDF (vectorial, para LaTeX) y PNG (para mirar)
     resultados/hito1/tablas/    cada tabla en CSV (Excel) y .tex (con \\input{} en el informe)
+    resultados/hito1/memoria/   memoria de cálculo paso a paso (Markdown + HTML)
 
 Cada generador es una función que recibe la carpeta del hito (resultados/hitoN), devuelve la ruta
 (o lista de rutas) que escribió y se registra con @figura(hito). Las funciones del Hito 1 llaman al generar() de cada
@@ -107,6 +108,13 @@ def t16_curvas_carga(carpeta: Path) -> list[Path]:
     """T1.6: heat rate y potencia neta 40-105 %; tabla T1_6_curva_carga.csv (insumo del Hito 2)."""
     from ciclo import figuras_carga
     return figuras_carga.generar(carpeta / "figuras", carpeta / "tablas")
+
+
+@figura(1)
+def t17_memoria_calculo(carpeta: Path) -> list[Path]:
+    """Memoria de cálculo: todo el cálculo del Hito 1 paso a paso (Markdown + HTML)."""
+    from salidas import memoria_hito1
+    return memoria_hito1.generar(carpeta / "memoria")
 
 
 # --- Ejecución ---------------------------------------------------------------

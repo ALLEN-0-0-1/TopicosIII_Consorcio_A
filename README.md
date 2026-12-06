@@ -115,6 +115,10 @@ Tarda cerca de un minuto. Todo lo del informe queda en la carpeta `resultados/hi
 
 - `resultados/hito1/figuras/`: cada figura en `.pdf` (para el informe) y `.png` (para mirar rápido).
 - `resultados/hito1/tablas/`: cada tabla en `.csv` (se abre directo en Excel) y `.tex` (para el informe).
+- `resultados/hito1/memoria/`: **memoria de cálculo** paso a paso (`.html`, se abre con doble clic; y `.md`).
+  Recorre todo el cálculo en orden lógico (datos → propiedades → T1.2 → T1.3 → T1.4 → T1.5 → T1.6) y en
+  cada paso muestra por qué se hace, los supuestos con su fuente, la fórmula, las entradas, el resultado,
+  la verificación y la función del código. Para generarla sola: `python scripts/memoria_calculo.py` (~25 s).
 
 La lista completa de figuras y tablas está más abajo, en "Resultados del Hito 1".
 
