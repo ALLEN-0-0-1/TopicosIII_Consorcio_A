@@ -215,6 +215,8 @@ La columna "Dónde va" es una propuesta para respetar las 6 páginas: la decide 
 3. **Errores explícitos**: ninguna función devuelve NaN. Fuera de rango se lanza una excepción con contexto.
 4. **Toda figura y tabla del informe sale de `scripts/generar_figuras.py`** (a `resultados/hitoN/`): ejes rotulados, unidades y nombre
    con prefijo de hito (`h1_`, `h2_`, ...).
+   Las leyendas se ponen SIEMPRE con `salidas.figuras.leyenda(ax)` (nunca `ax.legend`): quedan centradas bajo el
+   eje X, fuera del área de las curvas, en el mismo lugar en todas las figuras. Ningún rótulo puede tocar una curva.
 5. **Cada función nueva lleva al menos un test.**
 
 ## Flujo de trabajo con Git
