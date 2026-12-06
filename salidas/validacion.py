@@ -101,6 +101,23 @@ def _rho_eos80(S_psu: float, t: float) -> float:
     return rw + a * S_psu + b * S_psu**1.5 + 4.8314e-4 * S_psu**2
 
 
+def _cp_eos80(S_psu: float, t: float) -> float:
+    """Calor específico a 1 atm [J/(kg·K)] del algoritmo CPSW de UNESCO (Fofonoff y Millard 1983),
+    basado en las mediciones de Millero et al. (1973); t en °C (ITS-90, se pasa a IPTS-68).
+
+    Por qué se valida el cp y no solo la densidad: el cp es la propiedad que fija el calentamiento
+    del mar en el condensador (ΔT = Q / (ṁ·cp)) y con ello el límite ambiental de 8 K. Es una
+    fuente independiente de MITSW (que ajusta las correlaciones de Sharqawy et al. 2010).
+    Contraste adicional hecho a mano con TEOS-10 (paquete gsw 3.6, gsw.cp_t_exact): MITSW
+    difiere a lo más 0,11 % entre 11 y 25 °C.
+    """
+    T = 1.00024 * t
+    c0 = 4217.4 - 3.720283 * T + 0.1412855 * T**2 - 2.654387e-3 * T**3 + 2.093236e-5 * T**4
+    a = -7.643575 + 0.1072763 * T - 1.38385e-3 * T**2
+    b = 0.1770383 - 4.07718e-3 * T + 5.148e-5 * T**2
+    return c0 + a * S_psu + b * S_psu**1.5
+
+
 def _W_hyland_wexler(T: float, p: float = P0) -> float:
     ln_pws = (-5.8002206e3 / T + 1.3914993 - 4.8640239e-2 * T + 4.1764768e-5 * T**2
               - 1.4452093e-8 * T**3 + 6.5459673 * math.log(T))
@@ -223,6 +240,11 @@ def puntos() -> list[dict]:
                        "EOS-80"))
     f.append(_fila("C3", "ρ (límite S = 0)", "20 °C", "kg/m³", M.estado(20 + K0, S=0.0).rho,
                    1.0 / agua.desde_pT(P0, 20 + K0).v, "IAPWS-95"))
+    # cp: la propiedad que decide el ΔT del mar (límite de 8 K). Se cubre el rango estacional.
+    for t in (11.0, 13.5, 16.5):
+        f.append(_fila("C3", "cp", f"{t:g} °C, S = 33,6 psu".replace(".", ","), "J/(kg·K)",
+                       M.estado(t + K0, S=M.psu_a_fraccion_masica(S_psu)).cp, _cp_eos80(S_psu, t),
+                       "EOS-80 (Millero et al. 1973)"))
 
     # --- C5 sal solar -----------------------------------------------------------------------
     # Cada fuente se compara con Zavoico SOLO donde las dos están definidas y dentro del rango de uso

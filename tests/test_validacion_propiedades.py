@@ -12,6 +12,9 @@ S2. IAPWS-95 (Wagner y Pruß 2002, J. Phys. Chem. Ref. Data 31(2) 387-535, doi:1
 S3. Implementación IF97 de CoolProp como segundo motor, en los estados de la planta.
 S4. UNESCO EOS-80, ecuación de una atmósfera (Millero y Poisson 1981, Deep-Sea Res. 28A 625-629,
     doi:10.1016/0198-0149(81)90122-9), con su valor de control ρ(35, 5 °C) = 1027,67547 kg/m³.
+S4b. UNESCO EOS-80, calor específico a 1 atm: algoritmo CPSW de Fofonoff y Millard (1983), UNESCO
+    Tech. Pap. Mar. Sci. 44, basado en Millero et al. (1973). La transcripción se controla contra
+    TEOS-10 (IOC, SCOR e IAPSO 2010; gsw 3.6.23, gsw.cp_t_exact), calculado a mano y anotado abajo.
 S5. Hyland y Wexler (1983), ASHRAE Trans. 89(2A) 500-519 (ASHRAE Fundamentals, cap. 1, ec. 6):
     presión de saturación sobre agua líquida.
 
@@ -99,6 +102,38 @@ def test_densidad_mar_MITSW_vs_EOS80(t):
     S_psu = 33.6  # salinidad práctica de la costa de Coronel (equivale a los 33,8 g/kg declarados)
     e = M.estado(t + K0, S=M.psu_a_fraccion_masica(S_psu))
     assert e.rho == pytest.approx(_rho_eos80(S_psu, t), rel=TOL)
+
+
+def _cp_eos80(S_psu: float, t: float) -> float:
+    """cp a 1 atm [J/(kg·K)] de UNESCO (CPSW, término p = 0). t en °C ITS-90, se pasa a IPTS-68."""
+    T = 1.00024 * t
+    c0 = 4217.4 - 3.720283 * T + 0.1412855 * T**2 - 2.654387e-3 * T**3 + 2.093236e-5 * T**4
+    a = -7.643575 + 0.1072763 * T - 1.38385e-3 * T**2
+    b = 0.1770383 - 4.07718e-3 * T + 5.148e-5 * T**2
+    return c0 + a * S_psu + b * S_psu**1.5
+
+
+@pytest.mark.parametrize("t, cp_teos10", [(5.0, 3987.576), (20.0, 3996.135)])
+def test_cp_eos80_transcripcion_vs_TEOS10(t, cp_teos10):
+    """Control de la transcripción: EOS-80 y TEOS-10 son formulaciones distintas que concuerdan
+    en ~0,1 % para el cp a 1 atm (S_P = 35). Valores TEOS-10 de gsw.cp_t_exact (gsw 3.6.23)."""
+    assert _cp_eos80(35.0, t) == pytest.approx(cp_teos10, rel=0.002)
+
+
+@pytest.mark.parametrize("t", [11.0, 13.5, 16.5, 25.0])
+def test_cp_mar_MITSW_vs_EOS80(t):
+    """El cp decide el calentamiento del mar en el condensador (ΔT = Q/(ṁ·cp)) y con ello el límite
+    ambiental de 8 K: no basta con validar la densidad."""
+    S_psu = 33.6
+    e = M.estado(t + K0, S=M.psu_a_fraccion_masica(S_psu))
+    assert e.cp == pytest.approx(_cp_eos80(S_psu, t), rel=TOL)
+
+
+def test_cp_mar_menor_que_agua_dulce():
+    """La sal baja el cp ~4,5 % a 13,5 °C: con agua dulce el modelo subestimaría el ΔT del mar."""
+    mar = M.estado(13.5 + K0, S=M.psu_a_fraccion_masica(33.6)).cp
+    dulce = M.estado(13.5 + K0, S=0.0).cp
+    assert 1.0 - mar / dulce == pytest.approx(0.045, abs=0.003)
 
 
 @pytest.mark.parametrize("t", [10.0, 20.0, 30.0])
