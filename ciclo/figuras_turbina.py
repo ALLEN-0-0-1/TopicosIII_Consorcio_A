@@ -27,7 +27,7 @@ import numpy as np  # noqa: E402
 from ciclo import fuera_diseno as F  # noqa: E402
 from ciclo.turbina import EscapeBP  # noqa: E402
 from parametros import dato  # noqa: E402
-from salidas.figuras import guardar  # noqa: E402
+from salidas.figuras import guardar, leyenda  # noqa: E402
 
 # Paleta categórica validada (skill dataviz, palette.md), en orden fijo
 C1, C2, C3, C4 = "#257de0", "#f47230", "#00b894", "#f2a600"
@@ -60,7 +60,7 @@ def figura_tragado(ref, puntos, ruta: Path):
     fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.6))
     r = np.linspace(0, 1, 300)
     ax[0].plot(r, np.sqrt(1 - r**2), color="#9c9c9c", lw=1.5, zorder=1)
-    ax[0].text(0.05, 0.93, "φ = √(1 − r²)", color=GRIS_TXT, fontsize=9)
+    ax[0].text(0.05, 0.86, "φ = √(1 − r²)", color=GRIS_TXT, fontsize=9)
     for nombre, (grupos, col) in FAMILIAS.items():
         for i, g in enumerate(grupos):
             rr, ff = [], []
@@ -80,7 +80,7 @@ def figura_tragado(ref, puntos, ruta: Path):
     ax[0].set_title("Capacidad de tragado: elipse de Stodola (40-105 %)", fontsize=10)
     ax[0].set_xlim(0, 1)
     ax[0].set_ylim(0, 1.05)
-    ax[0].legend(fontsize=8, loc="lower left", frameon=False)
+    leyenda(ax[0])
     _estilo(ax[0])
 
     x = [pt.m_vivo / d.m_vivo * 100 for pt in puntos]
@@ -93,7 +93,7 @@ def figura_tragado(ref, puntos, ruta: Path):
     ax[1].set_xlabel("Caudal de admisión [% del diseño]")
     ax[1].set_ylabel("Presión de entrada del grupo [% del diseño]")
     ax[1].set_title("Presiones frente al caudal (presión deslizante, p_cond fija)", fontsize=10)
-    ax[1].legend(fontsize=8, frameon=False)
+    leyenda(ax[1])
     _estilo(ax[1])
     fig.tight_layout()
     guardar(fig, ruta, dpi=200)
@@ -112,7 +112,7 @@ def figura_escape(ref, puntos, ruta: Path, refs_opciones: dict):
     ax[0].plot(fv, [pt.EL / 1e3 for pt in puntos], "o", ms=6, color=C1, mec="white", mew=1.2,
                label="operación 40-105 % (deslizante, 5 kPa)")
     ax[0].annotate("40 %", (fv[0], puntos[0].EL / 1e3), xytext=(6, 6), textcoords="offset points", fontsize=8)
-    ax[0].annotate("105 %", (fv[-1], puntos[-1].EL / 1e3), xytext=(-10, 8), textcoords="offset points", fontsize=8)
+    ax[0].annotate("105 %", (fv[-1], puntos[-1].EL / 1e3), xytext=(-34, 6), textcoords="offset points", fontsize=8)
     for a in ax:
         a.axvspan(25, lo * 100, color="#bbbbbb", alpha=0.35, lw=0)
         a.axvspan(hi * 100, 125, color="#bbbbbb", alpha=0.35, lw=0)
@@ -120,10 +120,13 @@ def figura_escape(ref, puntos, ruta: Path, refs_opciones: dict):
         a.set_xlabel("Flujo volumétrico de escape [% del diseño]")
         a.set_ylabel("Pérdida de escape EL [kJ/kg]")
         _estilo(a)
-    ax[0].text(29, ax[0].get_ylim()[1] * 0.92, "fuera de\nlímite", fontsize=7.5, color=GRIS_TXT)
+    # Rótulo abajo en la banda gris: arriba pasa la curva (la pérdida es máxima a bajo caudal).
+    # Vertical para que quepa en la banda angosta sin salirse de ella.
+    ax[0].text(31.5, 0.03, "fuera de límite", fontsize=7.5, color=GRIS_TXT, ha="center", va="bottom",
+               rotation=90, transform=ax[0].get_xaxis_transform())
     ax[0].set_title(f"Configuración en uso: {esc.n_flujos} flujos, álabe {esc.largo_alabe:.2f} m, "
                     f"V_an diseño {d.V_an:.0f} m/s".replace(".", ","), fontsize=10)
-    ax[0].legend(fontsize=8, frameon=False, loc="upper center")
+    leyenda(ax[0])
 
     cols = [C1, C2]
     for (nombre, r_op), col in zip(refs_opciones.items(), cols):
@@ -134,7 +137,7 @@ def figura_escape(ref, puntos, ruta: Path, refs_opciones: dict):
         ax[1].plot(f * 100, [alt.perdida(x * V0) / 1e3 for x in f], color=col, lw=1.2, ls="--", alpha=0.8)
     ax[1].plot([], [], color="#777777", ls="--", lw=1.2, label="misma geometría, curva de 38 in / 1800 rpm escalada")
     ax[1].set_title("Opciones de configuración e incertidumbre de la curva", fontsize=10)
-    ax[1].legend(fontsize=7.5, frameon=False, loc="upper center")
+    leyenda(ax[1])
     fig.tight_layout()
     guardar(fig, ruta, dpi=200)
     plt.close(fig)

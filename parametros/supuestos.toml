@@ -95,8 +95,21 @@ frac_fija = { valor = 0.5, fuente = "Decisión del grupo 05/12/2026: los consumo
 
 [sal_solar]
 correlacion = { valor = 1, fuente = "1 = Zavoico (2001), Solar Power Tower Design Basis Document, SAND2001-2100, Sandia National Laboratories, doi:10.2172/786629 (DOI por verificar), Tabla de propiedades de la sal solar 60 % NaNO3 / 40 % KNO3; estándar de facto (NREL SAM, SolarTherm). Elegida por el grupo (módulo C5, 05/12/2026). Validada contra Bauer et al. (2013) y Janz (1988)", tarea = "T1.1d" }
-T_min_validez_C = { valor = 290.0, fuente = "Zavoico declara 300-600 °C. El tanque frío opera a 290 °C (Tabla 2), así que se EXTRAPOLA 10 K bajo el rango, con correlaciones lineales en ρ, cp y k. En esa banda se contrasta contra Bauer et al. (2013) y Janz (1988) en las pruebas. Nunca bajo la congelación (238 °C)", tarea = "T1.1d" }
-T_max_validez_C = { valor = 600.0, fuente = "Límite superior de Zavoico (2001). El uso llega a 565 °C (Tabla 2)", tarea = "T1.1d" }
+T_min_validez_C = { valor = 300.0, fuente = "Límite inferior de Zavoico (2001): 300-600 °C (573-873 K; confirmado para ρ en Serrano-López et al. 2013, Molten salts database for energy applications, Chem. Eng. Process. 73, 87-102, doi:10.1016/j.cep.2013.07.008, Tabla 2). Decisión de Alejandro 06/12/2026: NO se extrapola. Consecuencia: la banda 290-300 °C del rango de uso (Tabla 2) queda sin modelo adoptado; por eso el tanque frío se fija en 300 °C (T_tanque_frio_C)", tarea = "T1.1d" }
+T_max_validez_C = { valor = 600.0, fuente = "Límite superior de Zavoico (2001), misma fuente. El uso llega a 565 °C (Tabla 2)", tarea = "T1.1d" }
+T_tanque_frio_C = { valor = 300.0, fuente = "Decisión de Alejandro 06/12/2026: el tanque frío opera a 300 °C y no a 290 °C, para que toda la sal quede dentro del rango de Zavoico (300-600 °C) sin extrapolar. Sigue dentro del rango de uso de la Tabla 2 (290-565 °C). Costo: el ΔT de la sal baja de 275 a 265 K, ~4 % más de inventario de sal (Hito 2). Margen sobre la congelación (238 °C): 62 K", tarea = "T1.1d" }
+
+[sal_solar_fuentes]
+# Rango de validez de cada FUENTE DE CONTRASTE de C5. Cada correlación se evalúa y se grafica solo
+# dentro de su rango (decisión de Alejandro 06/12/2026: no ampliar los rangos de los modelos).
+frantz_T_min_C = { valor = 300.0, fuente = "Frantz et al. (2023), Int. J. Heat Mass Transf. 201, 123563, doi:10.1016/j.ijheatmasstransfer.2022.123563, Tabla 2. Las correlaciones se usan para temperaturas de seno de 300 a 550 °C (resumen y Sec. 9). El 290 °C del artículo es el rango de uso en centrales CSP (Sec. 5), no el de las correlaciones", tarea = "T1.1d" }
+frantz_T_max_C = { valor = 550.0, fuente = "Frantz et al. (2023): límite de sus ensayos (550 °C) y del supuesto cp constante (Sec. 5.1: 'remains constant up to 550°C'). Aplica a ρ, cp y μ", tarea = "T1.1d" }
+frantz_k_T_max_C = { valor = 500.0, fuente = "Frantz et al. (2023), Sec. 5.2: los datos de las sales puras que alimentan el modelo de Zhao et al. (2015) solo existen entre 250 y 500 °C; sobre 500 °C la propia fuente dice que k es extrapolada. Por eso k de Frantz se usa solo hasta 500 °C", tarea = "T1.1d" }
+frantz_R_J_molK = { valor = 8.314, fuente = "Constante de los gases en la viscosidad de Frantz et al. (2023), Tabla 2 (la tabla no da su valor). Con 8,314 J/(mol·K) la correlación reproduce la Fig. 9 del artículo (μ ≈ 1,8 mPa·s a 400 °C)", tarea = "T1.1d" }
+bauer2013_T_min_C = { valor = 300.0, fuente = "Bauer et al. (2013), Applied Energy 111, 1114-1119, doi:10.1016/j.apenergy.2013.04.072. Rango de validez POR VERIFICAR en el PDF (el resumen solo da la ventana de operación de 250-550 °C). Mientras, se usa 300-500 °C, el rango con que el grupo comparó en comparacion_fuentesV2", tarea = "T1.1d" }
+bauer2013_T_max_C = { valor = 500.0, fuente = "Ídem: provisional, por verificar en el PDF de Bauer et al. (2013)", tarea = "T1.1d" }
+janz1988_T_min_C = { valor = 300.0, fuente = "Janz (1988), J. Phys. Chem. Ref. Data 17, Suppl. 2. Rango de validez POR VERIFICAR en la fuente; provisional 300-500 °C (rango de comparacion_fuentesV2 del grupo)", tarea = "T1.1d" }
+janz1988_T_max_C = { valor = 500.0, fuente = "Ídem: provisional, por verificar en Janz (1988)", tarea = "T1.1d" }
 
 [bomba_calor_C6]
 # Criterios del barrido de fluidos de C6. NO es el diseño de la bomba de calor: el fluido y las

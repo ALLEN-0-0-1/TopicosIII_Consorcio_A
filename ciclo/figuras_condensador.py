@@ -21,7 +21,7 @@ import numpy as np  # noqa: E402
 from ciclo import condensador_planta as CP  # noqa: E402
 from ciclo import fuera_diseno as F  # noqa: E402
 from parametros import dato  # noqa: E402
-from salidas.figuras import guardar  # noqa: E402
+from salidas.figuras import guardar, leyenda  # noqa: E402
 
 K0 = 273.15
 AZULES = ["#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]  # rampa secuencial (dataviz)
@@ -57,7 +57,7 @@ def figura_presion(ref, cond, ruta: Path):
     ax[0].set_ylabel("Presión de condensación [kPa]")
     ax[0].set_title("p_cond vs temperatura del mar (rótulo = caudal de admisión)", fontsize=10)
     ax[0].set_xlim(T_min - 0.3, T_max + 1.0)
-    ax[0].legend(fontsize=8, frameon=False, loc="upper left")
+    leyenda(ax[0])
     _estilo(ax[0])
 
     cargas = np.linspace(0.40, 1.05, 9)
@@ -68,7 +68,7 @@ def figura_presion(ref, cond, ruta: Path):
     ax[1].set_xlabel("Flujo de vapor de escape BP (última rueda) [kg/s]")
     ax[1].set_ylabel("Presión de condensación [kPa]")
     ax[1].set_title("p_cond vs flujo de escape (40-105 % de admisión, deslizante)", fontsize=10)
-    ax[1].legend(fontsize=8, frameon=False)
+    leyenda(ax[1])
     _estilo(ax[1])
     fig.tight_layout()
     guardar(fig, ruta, dpi=200)
@@ -96,7 +96,7 @@ def figura_restricciones(ref, cond, ruta: Path):
     ax[1].set_title("Salto del agua de mar (caudal fijo)", fontsize=10)
     for a in ax:
         a.set_xlabel("Caudal de admisión [% del diseño]")
-        a.legend(fontsize=8, frameon=False, loc="lower right")
+        leyenda(a)
         _estilo(a)
     fig.tight_layout()
     guardar(fig, ruta, dpi=200)

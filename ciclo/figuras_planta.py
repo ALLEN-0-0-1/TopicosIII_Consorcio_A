@@ -23,7 +23,7 @@ from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle
 
 from ciclo.balance_diseno import calibrar
 from parametros import supuesto
-from salidas.figuras import guardar  # noqa: E402
+from salidas.figuras import guardar, leyenda  # noqa: E402
 
 K = 273.15  # solo para mostrar °C en las etiquetas
 
@@ -180,11 +180,11 @@ def figura_Ts(ruta: Path) -> Path:
     ax.plot([], [], color="#1f6fb2", lw=2.4, label=f"condensador ({_c(E['escape_BP'].p/1e3)} kPa)")
     lab = {"vivo": f"vapor vivo\n{E['vivo'].T-K:.0f} °C", "rh_frio": "recal. frío", "rh_caliente": f"recalentado\n{E['rh_caliente'].T-K:.0f} °C", "E1": "E1", "E3": "E3", "escape_MP": "E4 (cruce)",
            "E5": "E5", "E6": "E6", "E7": "E7", "escape_BP": f"escape BP\nx = {_c(1-E['escape_BP'].humedad, 2)}", "agua_alimentacion": f"agua alim. {E['agua_alimentacion'].T-K:.0f} °C"}
-    off = {"vivo": (-0.55, 5), "rh_frio": (-0.45, -25), "rh_caliente": (0.08, 5), "escape_BP": (0.08, 8), "agua_alimentacion": (0.1, -12)}
+    off = {"vivo": (-0.55, 5), "rh_frio": (-0.45, -25), "rh_caliente": (0.08, 5), "escape_BP": (-0.8, -30), "E1": (-0.2, 0), "agua_alimentacion": (0.1, -12)}
     for k, s in lab.items():
         dx, dy = off.get(k, (0.08, 0)); ax.annotate(s, (E[k].s/1e3, E[k].T-K), (E[k].s/1e3+dx, E[k].T-K+dy), fontsize=9)
     ax.set_xlabel("entropía específica s [kJ/kg·K]"); ax.set_ylabel("temperatura [°C]"); ax.set_xlim(0, 9); ax.set_ylim(0, 600)
-    ax.grid(alpha=.3); ax.legend(loc="upper left", fontsize=9)
+    ax.grid(alpha=.3); leyenda(ax, fontsize=9)
     ax.set_title("T1.2 · Ciclo Rankine con recalentamiento y 7 extracciones (diseño reconstruido)", loc="left")
     fig.tight_layout()
     guardar(fig, ruta, dpi=150)

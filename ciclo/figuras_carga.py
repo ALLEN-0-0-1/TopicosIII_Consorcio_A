@@ -20,7 +20,7 @@ from ciclo import condensador_planta as CP  # noqa: E402
 from ciclo import curvas_carga as CC  # noqa: E402
 from ciclo import fuera_diseno as F  # noqa: E402
 from parametros import dato  # noqa: E402
-from salidas.figuras import guardar  # noqa: E402
+from salidas.figuras import guardar, leyenda  # noqa: E402
 
 K0 = 273.15
 COL = {"deslizante": "#257de0", "estrangulamiento": "#f47230"}
@@ -66,7 +66,7 @@ def generar(carpeta: Path, carpeta_datos: Path | None = None) -> list[Path]:
     ax[0].text(41, dato("unidad", "diseno", "heat_rate_neto_kJ_kWh") - 60, "garantizado 9600", fontsize=8, color=GRIS_TXT)
     ax[0].set_title("Heat rate neto (caldera original, consumos 50 % fijos)", fontsize=10)
     ax[1].set_title("Potencia neta", fontsize=10)
-    ax[0].legend(fontsize=8, frameon=False)
+    leyenda(ax[0])
     fig.tight_layout()
     ruta = carpeta / "h1_T1_6_heat_rate_potencia.png"
     guardar(fig, ruta, dpi=200)

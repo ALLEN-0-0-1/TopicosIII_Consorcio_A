@@ -13,6 +13,7 @@ Fuentes (independientes del código que se valida):
 - EOS-80: Millero y Poisson (1981), Deep-Sea Res. 28A 625-629, doi:10.1016/0198-0149(81)90122-9.
 - ASHRAE Handbook - Fundamentals (2017), cap. 1, Tabla 2 y ecs. 22 y 32.
 - Hyland y Wexler (1983), ASHRAE Trans. 89(2A) 500-519.
+- Frantz et al. (2023), Int. J. Heat Mass Transf. 201, 123563, doi:10.1016/j.ijheatmasstransfer.2022.123563.
 - Bauer et al. (2013), Applied Energy 111, 1114-1119, doi:10.1016/j.apenergy.2013.04.072.
 - Janz (1988), J. Phys. Chem. Ref. Data 17, Suppl. 2.
 - Gedanitz, Dávila y Lemmon (2015), J. Chem. Eng. Data 60(5) 1331-1337, doi:10.1021/je5010164.
@@ -37,12 +38,12 @@ from propiedades import aire_humedo as A
 from propiedades import exergia as X
 from propiedades import fluido_bc as B
 from propiedades import sal_solar as S
+from propiedades import sal_solar_fuentes as SF
 from salidas.tablas import Columna
 
 K0 = 273.15
 P0 = 101325.0
 TOL = 0.005  # tolerancia declarada del proyecto (0,5 %)
-R_GAS = 8.314
 
 COLUMNAS = [
     Columna("cap", "Capacidad"),
@@ -113,6 +114,62 @@ def _peor(modelo: np.ndarray, ref: np.ndarray) -> tuple[float, float]:
     return float(modelo[i]), float(ref[i])
 
 
+
+# Explicación física de cada desviación de la sal solar sobre la tolerancia (0,5 %). El informe debe
+# explicar toda desviación mayor: se escribe aquí, junto al número, para que no se pierda.
+_EXPLICA_SAL = {
+    ("Frantz et al. (2023)", "rho"): "Frantz usa Bauer et al. (2018, método VAR), con pendiente "
+        "más fuerte que Zavoico (-0,7185 frente a -0,636 kg/m³K); la diferencia crece con T y llega "
+        "a ~1 % a 550 °C, sobre la incertidumbre de Frantz (±0,4 %). Afecta el volumen de los tanques "
+        "en ~1 %",
+    ("Frantz et al. (2023)", "cp"): "Frantz toma cp constante (promedio de mediciones sin tendencia "
+        "con T); Zavoico tiene pendiente positiva. Máximo 2,3 % a 300 °C, dentro de la incertidumbre "
+        "de Frantz (±3,3 %); el inventario de sal del Hito 2 hereda esa incertidumbre",
+    ("Frantz et al. (2023)", "mu"): "Frantz interpola la evaluación crítica de Janz (1988); el "
+        "polinomio de Zavoico es un ajuste más antiguo. Solo afecta caídas de presión y coeficientes "
+        "de película",
+    ("Frantz et al. (2023)", "k"): "k es la propiedad peor conocida de la sal (Bauer et al. 2013: "
+        "±15 % entre autores) y las fuentes discrepan hasta en el signo de dk/dT: Zavoico sube con T y "
+        "Frantz (modelo teórico de Zhao et al. 2015, ±4,2 %) baja. Solo afecta la transferencia de "
+        "calor del generador de vapor (h ~ k^0,6): exige sensibilidad en el Hito 2",
+    ("Bauer et al. (2013)", "cp"): "dentro de la incertidumbre de la fuente (±7 %); el inventario de "
+        "sal del Hito 2 hereda ~3 % de incertidumbre",
+    ("Janz (1988)", "mu"): "ajuste polinomial de Zavoico frente a evaluación crítica; solo afecta "
+        "caídas de presión y coeficientes de película",
+    ("Bauer et al. (2013)", "k"): "dentro de la dispersión entre autores que informa la fuente (±15 %); "
+        "solo afecta la transferencia de calor del generador de vapor",
+}
+_SIMBOLO = {"rho": ("ρ", "kg/m³", 1.0), "cp": ("cp", "J/(kg·K)", 1.0), "mu": ("μ", "mPa·s", 1e3),
+            "k": ("k", "W/(m·K)", 1.0)}
+_CORTA = {"Frantz et al. (2023)": "Frantz et al. 2023", "Bauer et al. (2013)": "Bauer et al. 2013",
+          "Janz (1988)": "Janz 1988"}
+
+
+def _filas_sal() -> list[dict]:
+    """Peor punto de cada contraste de C5, en el tramo común de validez y dentro del rango de uso."""
+    z = {"rho": S.densidad, "cp": S.cp, "mu": S.viscosidad, "k": S.conductividad}
+    z_lo, z_hi = S.rango()
+    uso_lo = dato("consorcio_a", "sal_solar", "T_min_uso_C") + K0
+    uso_hi = dato("consorcio_a", "sal_solar", "T_max_uso_C") + K0
+    filas = []
+    for nombre, props in SF.fuentes().items():
+        for prop in SF.PROPIEDADES:
+            if prop not in props:
+                continue
+            c = props[prop]
+            tramo = SF.interseccion(c, max(z_lo, uso_lo), min(z_hi, uso_hi))
+            if tramo is None:
+                continue
+            T = np.linspace(*tramo, 56)
+            sim, unidad, esc = _SIMBOLO[prop]
+            mod = np.array([z[prop](x) for x in T]) * esc
+            ref = np.array([c(x) for x in T]) * esc
+            cond = f"{tramo[0] - K0:.0f}-{tramo[1] - K0:.0f} °C (peor punto)"
+            filas.append(_fila("C5", sim, cond, unidad, *_peor(mod, ref), _CORTA[nombre],
+                               explicacion=_EXPLICA_SAL.get((nombre, prop), "")))
+    return filas
+
+
 def puntos() -> list[dict]:
     """Todas las filas de la tabla de validación, en SI salvo donde la columna Unidad diga otra cosa."""
     f = []
@@ -167,25 +224,11 @@ def puntos() -> list[dict]:
     f.append(_fila("C3", "ρ (límite S = 0)", "20 °C", "kg/m³", M.estado(20 + K0, S=0.0).rho,
                    1.0 / agua.desde_pT(P0, 20 + K0).v, "IAPWS-95"))
 
-    # --- C5 sal solar (máxima desviación en el rango de uso 290-565 °C) ---------------------------
-    T = np.linspace(290.0, 565.0, 56) + K0
-    t = T - K0
-    rho = np.array([S.densidad(x) for x in T])
-    cp = np.array([S.cp(x) for x in T])
-    mu = np.array([S.viscosidad(x) for x in T])
-    k = np.array([S.conductividad(x) for x in T])
-    rango = "290-565 °C (peor punto)"
-    f.append(_fila("C5", "ρ", rango, "kg/m³", *_peor(rho, 1000 * (2.2905 - 6.7242e-4 * T)), "Janz 1988"))
-    f.append(_fila("C5", "ρ", rango, "kg/m³", *_peor(rho, 2106 - 0.66795 * t), "Bauer et al. 2013"))
-    f.append(_fila("C5", "cp", rango, "J/(kg·K)", *_peor(cp, 1540.4 + 0.030924 * t), "Bauer et al. 2013",
-                   explicacion="dentro de la incertidumbre de la fuente (±7 %); el inventario de sal "
-                               "del Hito 2 hereda ~3 % de incertidumbre"))
-    f.append(_fila("C5", "μ", rango, "mPa·s", *_peor(mu * 1e3, 0.08720 * np.exp(16980.40 / (R_GAS * T))),
-                   "Janz 1988", explicacion="ajuste polinomial de Zavoico frente a evaluación crítica; "
-                                            "solo afecta caídas de presión y coeficientes de película"))
-    f.append(_fila("C5", "k", rango, "W/(m·K)", *_peor(k, 0.3804 + 3.452e-4 * t), "Bauer et al. 2013",
-                   explicacion="supera la incertidumbre de la fuente (±1,5 %); solo afecta la "
-                               "transferencia de calor del generador de vapor"))
+    # --- C5 sal solar -----------------------------------------------------------------------
+    # Cada fuente se compara con Zavoico SOLO donde las dos están definidas y dentro del rango de uso
+    # (nada se extrapola; decisión de Alejandro 06/12/2026). Las fuentes y sus rangos están en
+    # propiedades/sal_solar_fuentes.py y parametros/supuestos.toml [sal_solar_fuentes].
+    f.extend(_filas_sal())
 
     # --- C6 fluido de la bomba de calor -------------------------------------------------------
     # Constantes críticas impresas en las publicaciones de cada ecuación de estado. Son el dato que
