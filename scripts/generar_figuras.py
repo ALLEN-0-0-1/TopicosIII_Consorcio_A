@@ -90,6 +90,13 @@ def t13_tabla_condensador(carpeta: Path) -> list[Path]:
 
 
 @figura(1)
+def anexo_tabla_supuestos(carpeta: Path) -> list[Path]:
+    """Anexo C: registro completo de supuestos, copiado de parametros/supuestos.toml."""
+    from salidas import tablas_hito1
+    return tablas_hito1.tabla_supuestos(carpeta / "tablas")
+
+
+@figura(1)
 def t14_turbina(carpeta: Path) -> list[Path]:
     """T1.4: capacidad de tragado (Stodola) y pérdida de escape del cuerpo BP."""
     from ciclo import figuras_turbina

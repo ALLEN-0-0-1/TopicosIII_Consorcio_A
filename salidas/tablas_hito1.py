@@ -168,3 +168,115 @@ def tabla_exergia(carpeta: Path, r=None) -> list[Path]:
             "(parametros/supuestos.toml [estado_muerto]). Caudal solo donde sale directo del balance.")
     return escribir_ambas(carpeta, "h1_T1_1_exergia_estados", filas_exergia(r), COL_EX,
                           "Exergía física de los estados principales en el punto de diseño (C7)", nota, ancho=True)
+
+
+# --- Anexo C: registro de supuestos ---------------------------------------------------------------
+# Por qué existe: "todo supuesto no declarado se considera un error" (reglas del curso). Los
+# supuestos ya están declarados en parametros/supuestos.toml, pero el corrector lee el informe, no
+# el repositorio. Esta tabla copia el archivo COMPLETO al anexo, sin elegir qué mostrar: si un
+# supuesto está en el código, está en el informe. Como sale del mismo archivo que lee el código,
+# el anexo no puede quedar desfasado del modelo.
+
+# Título legible de cada sección del archivo. Una sección nueva sin título aquí se muestra con su
+# nombre en el archivo (no falla), pero la prueba test_supuestos_titulos avisa para agregarlo.
+TITULOS_SUPUESTOS = {
+    "estado_muerto": "Estado muerto para la exergía (C7)",
+    "agua_mar": "Agua de mar (C3)",
+    "condensador": "Condensador: hipótesis A adoptada (T1.3 y T1.5)",
+    "turbina": "Turbina: corrección de humedad (T1.4)",
+    "condensador_provisional": "Presión de condensación usada en el balance de diseño (T1.2)",
+    "caldera": "Caldera y combustible (T1.2)",
+    "generador": "Generador (T1.2)",
+    "turbina_diseno": "Turbina en el punto de diseño (T1.2)",
+    "calentadores": "Calentadores del tren de regeneración (T1.2)",
+    "bombas": "Bombas y turbina de la bomba de alimentación (T1.2)",
+    "escape_BP": "Escape del cuerpo de baja presión (T1.4)",
+    "escape_BP_opcion1": "Escape BP, opción 1 ADOPTADA: un cuerpo doble flujo (T1.4)",
+    "escape_BP_opcion2": "Escape BP, opción 2 DESCARTADA: dos cuerpos doble flujo (T1.4)",
+    "turbina_fuera_diseno": "Turbina fuera de diseño (T1.4)",
+    "consumos_carga_parcial": "Consumos propios a carga parcial (T1.6)",
+    "sal_solar": "Sal solar: modelo adoptado (C5)",
+    "sal_solar_fuentes": "Sal solar: rango de validez de las fuentes de contraste (C5)",
+    "bomba_calor_C6": "Fluido de la bomba de calor: criterios del barrido (C6)",
+}
+
+# Unidad deducida del sufijo de la clave (convención del archivo: la unidad va al final del nombre).
+# Se prueba de más largo a más corto para que "_MW_K" no se lea como "_K".
+_UNIDADES_SUFIJO = [
+    ("_J_molK", "J/(mol·K)"), ("_MJ_kg", "MJ/kg"), ("_MW_K", "MW/K"), ("_kg_s", "kg/s"),
+    ("_g_kg", "g/kg"), ("_MPa", "MPa"), ("_kPa", "kPa"), ("_MW", "MW"), ("_m2", "m²"), ("_in", "in"),
+    ("_m", "m"), ("_C", "°C"), ("_K", "K"), ("_frac", "-"),
+]
+# Fracciones con base explícita: másica (kg/kg) o molar (mol/mol). Las demás "_frac" son relaciones
+# adimensionales (caída de presión relativa, parte de un caudal) y se muestran como "-".
+_UNIDADES_CLAVE = {"rpm": "rpm", "HR": "-", "x_CO2": "mol/mol", "x_O2_seco": "mol/mol", "x_Ar_seco": "mol/mol",
+                   "H_carbon_frac": "kg/kg", "M_carbon_frac": "kg/kg"}
+
+# Palabras que, escritas en la fuente, marcan un supuesto que aún hay que verificar a mano.
+_MARCAS_PENDIENTE = ("por verificar", "verificar", "provisional", "pendiente")
+
+
+def unidad_supuesto(clave: str) -> str:
+    """Unidad de un supuesto a partir de su nombre; "-" si es adimensional o un código."""
+    if clave in _UNIDADES_CLAVE:
+        return _UNIDADES_CLAVE[clave]
+    for suf, u in _UNIDADES_SUFIJO:
+        if clave.endswith(suf):
+            return u
+    return "-"
+
+
+def _valor_supuesto(v) -> str:
+    """Valor tal como está en el archivo, con coma decimal; sin redondear (es un registro, no un resultado)."""
+    if isinstance(v, str):
+        return v
+    if isinstance(v, bool):
+        return "sí" if v else "no"
+    x = float(v)
+    if x != x:
+        return "pendiente (nan)"
+    texto = f"{x:.6g}"
+    return texto.replace(".", ",")
+
+
+def filas_supuestos(supuestos: dict | None = None) -> list[tuple[str, list[dict]]]:
+    """Supuestos agrupados por sección, en el orden del archivo: [(título, [filas]), ...]."""
+    if supuestos is None:
+        from parametros import SUPUESTOS as supuestos
+    grupos = []
+    for seccion, entradas in supuestos.items():
+        filas = []
+        for clave, e in entradas.items():
+            fuente = str(e["fuente"])
+            pendiente = any(m in fuente.lower() for m in _MARCAS_PENDIENTE)
+            filas.append(dict(seccion=seccion, clave=clave, valor=_valor_supuesto(e["valor"]),
+                              unidad=unidad_supuesto(clave), fuente=fuente, tarea=str(e["tarea"]),
+                              estado="por verificar" if pendiente else "declarado"))
+        grupos.append((TITULOS_SUPUESTOS.get(seccion, seccion), filas))
+    return grupos
+
+
+COL_SUPUESTOS_CSV = [Columna("seccion", "Sección"), Columna("clave", "Supuesto"), Columna("valor", "Valor"),
+                     Columna("unidad", "Unidad"), Columna("tarea", "Tarea"), Columna("estado", "Estado"),
+                     Columna("fuente", "Fuente y justificación")]
+COL_SUPUESTOS_TEX = [Columna("clave", "Supuesto"), Columna("valor", "Valor"), Columna("unidad", "Unidad"),
+                     Columna("tarea", "Tarea"), Columna("fuente", "Fuente y justificación")]
+
+
+def tabla_supuestos(carpeta: Path, supuestos: dict | None = None) -> list[Path]:
+    """Anexo C: todos los supuestos de parametros/supuestos.toml (CSV para revisar y .tex longtable)."""
+    from salidas.tablas import escribir_tabla, escribir_tabla_larga_latex
+    carpeta = Path(carpeta)
+    grupos = filas_supuestos(supuestos)
+    planas = [f for _, filas in grupos for f in filas]
+    n_pend = sum(f["estado"] == "por verificar" for f in planas)
+    nota = (f"{len(planas)} supuestos en {len(grupos)} grupos, copiados sin filtrar de parametros/supuestos.toml "
+            "(el mismo archivo que lee el código). La unidad sale del sufijo del nombre. "
+            f"{n_pend} supuestos dicen en su fuente que están por verificar o son provisionales.")
+    csv = escribir_tabla(carpeta / "h1_anexo_supuestos.csv", planas, COL_SUPUESTOS_CSV)
+    tex = escribir_tabla_larga_latex(
+        carpeta / "h1_anexo_supuestos.tex", grupos, COL_SUPUESTOS_TEX,
+        anchos=["0.16\\linewidth", None, None, None, "0.48\\linewidth"],
+        titulo="Registro de supuestos del Hito 1 (parametros/supuestos.toml)",
+        etiqueta="tab:h1_anexo_supuestos", nota=nota)
+    return [csv, tex]

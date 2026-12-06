@@ -31,14 +31,15 @@ TTD_referencia_K = { valor = 4.5, fuente = "Condensador 'razonable' de referenci
 Q_diseno_MW = { valor = 432.0, fuente = "Calor rechazado del balance de diseño de T1.2, cierre A adoptado el 5/12/2026 (incluye el escape de la turbina de la BAA). Fija el caudal y el UA absoluto; no afecta TTD ni presiones (NTU invariante)", tarea = "T1.2" }
 
 [turbina]
-coef_baumann_a = { valor = 0.6, fuente = "Factor de Baumann de equilibrio ~0,6 para BP con humedad media ponderada >= ~0,03 (Petr y Kolovratnik 2014, Proc IMechE A 228(2) 206-215, doi:10.1177/0957650913512314, Tabla 4: B_mean = 0,561; recomendado 0,6 siguiendo a Kreitmeier). Histórico 0,4-2,5; crece a humedades bajas (<0,02). PROPUESTO 05/12/2026, pendiente confirmación del grupo", tarea = "T1.4" }
+coef_baumann_a = { valor = 0.6, fuente = "Factor de Baumann de equilibrio ~0,6 para BP con humedad media ponderada >= ~0,03 (Petr y Kolovratnik 2014, Proc IMechE A 228(2) 206-215, doi:10.1177/0957650913512314, Tabla 4: B_mean = 0,561; recomendado 0,6 siguiendo a Kreitmeier). Histórico 0,4-2,5; crece a humedades bajas (<0,02). Adoptado para el Hito 1 en el modelo fuera de diseño de T1.4 (05/12/2026)", tarea = "T1.4" }
 
 # ---------------------------------------------------------------------------
-# T1.2 Balance térmico de diseño. VALORES PROVISIONALES propuestos por el responsable de T1.2,
-# pendientes de confirmación del grupo. Cada uno se justifica en la bitácora.
+# T1.2 Balance térmico de diseño. Valores adoptados en el cierre A del balance (05/12/2026).
+# Cada uno se justifica en la bitácora. La sección conserva el nombre "condensador_provisional"
+# porque el código la lee con ese nombre; el valor ya no es provisional (T1.3 cerrada el 03/12/2026).
 # ---------------------------------------------------------------------------
 [condensador_provisional]
-p_kPa = { valor = 5.0, fuente = "Tabla 1. Provisional hasta cerrar la consistencia del condensador (T1.3)", tarea = "T1.2" }
+p_kPa = { valor = 5.0, fuente = "Tabla 1. Confirmada por T1.3 (03/12/2026): la hipótesis A calibra el UA del condensador para que la presión de diseño sea 5 kPa con mar a 13,5 °C", tarea = "T1.2" }
 
 [caldera]
 eta_PCI = { valor = 0.94, fuente = "Rendimiento de caldera de carbón bituminoso pulverizado referido al PCI (LHV): 94 % (Spliethoff 2010, doi:10.1007/978-3-642-02856-4, sec. 4.4.2.2 p. 162 y Tabla 4.2, pérdidas totales 5,9 %; ec. 4.6 define η_B con el LHV). Se convierte a PCS en el código con la composición del carbón. Decisión del grupo 05/12/2026", tarea = "T1.2" }
@@ -53,7 +54,7 @@ eta = { valor = 0.985, fuente = "Rendimiento conjunto mecánico y eléctrico de 
 [turbina_diseno]
 eta_s_AP = { valor = 0.86, fuente = "Rendimiento isentrópico de cuerpo AP de turbina subcrítica de ~350 MW, 84-88 % (Spliethoff 2010; Cotton 1998)", tarea = "T1.2" }
 eta_s_MP = { valor = 0.91, fuente = "Rendimiento isentrópico de cuerpo MP, 90-92 % (Spliethoff 2010; Cotton 1998)", tarea = "T1.2" }
-eta_s_BP = { valor = 0.88, fuente = "Valor de PARTIDA del rendimiento isentrópico EFECTIVO del cuerpo BP (etapas + humedad + pérdida de escape). Es el parámetro que se CALIBRA contra el heat rate (calibrar(mando=\"eta_BP\")); el valor de diseño es el que devuelve la calibración. Decisión del grupo 05/12/2026. Contraste: estimación de abajo hacia arriba (η seco 0,89-0,91; Baumann a = 1; pérdida de escape 20-45 kJ/kg) da 0,81-0,85. Fuentes: Spencer, Cotton y Cannon (1963), J. Eng. Power 85, 249-301, doi:10.1115/1.3677341 (pérdida de escape y UEEP; DOI por verificar); Petr y Kolovratnik (2014), Proc. IMechE A 228, doi:10.1177/0957650913512314 (pérdida por humedad, Baumann)", tarea = "T1.2" }
+eta_s_BP = { valor = 0.88, fuente = "Valor de PARTIDA del rendimiento isentrópico EFECTIVO por sección del cuerpo BP (etapas + humedad + pérdida de escape), NO el valor de diseño. Es el parámetro que se CALIBRA contra el heat rate (calibrar(mando=\"eta_BP\")): el valor de diseño adoptado es el calibrado, 0,829 (cierre A, HR 9600 kJ/kWh), dentro del contraste de abajo. En T1.4 ese 0,829 se descompone en η seco 0,882 + Baumann + pérdida de escape, con el mismo caudal y trabajo BP. Decisión del grupo 05/12/2026. Contraste: estimación de abajo hacia arriba (η seco 0,89-0,91; Baumann a = 1; pérdida de escape 20-45 kJ/kg) da 0,81-0,85. Fuentes: Spencer, Cotton y Cannon (1963), J. Eng. Power 85, 249-301, doi:10.1115/1.3677341 (pérdida de escape y UEEP; DOI por verificar); Petr y Kolovratnik (2014), Proc. IMechE A 228, doi:10.1177/0957650913512314 (pérdida por humedad, Baumann)", tarea = "T1.2" }
 f_fuga_sellos_AP = { valor = 0.01, fuente = "Fuga total de los sellos del cuerpo AP ~1-2 % del vapor vivo; no hace trabajo en AP ni pasa por el recalentador (Cotton 1998)", tarea = "T1.2" }
 frac_fuga_sellos_a_CVS = { valor = 0.1, fuente = "Parte de la fuga AP que termina en el condensador de vapor de sellos; el resto se reinyecta en el cruce MP-BP (disposición típica de balances de fabricante)", tarea = "T1.2" }
 
