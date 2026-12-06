@@ -23,10 +23,15 @@ Frantz et al. (2023), Int. J. Heat Mass Transf. 201, 123563, doi:10.1016/j.ijhea
 Bauer et al. (2013), Applied Energy 111, 1114-1119, doi:10.1016/j.apenergy.2013.04.072.
     ρ = 2106 - 0,66795·t ; cp = 1540,4 + 0,030924·t ; k = 0,3804 + 3,452e-4·t
   El resumen informa dispersión entre autores de ±1,5 % en ρ, ±7 % en cp y ±15 % en k.
-Janz (1988), J. Phys. Chem. Ref. Data 17, Suppl. 2.
+  Verificado contra el PDF (Fig. 1): los coeficientes coinciden y las curvas promedio cubren
+  250-500 °C (cp hasta ~520 °C). Aquí se usa 300-500 °C, el tramo común con Zavoico.
+Janz (1988), J. Phys. Chem. Ref. Data 17, Suppl. 2, sistema XLV NaNO3-KNO3.
     ρ = 2,2905 - 6,7242e-4·T g/cm³ ; μ = 0,08720·exp(16980,40/(R·T)) mPa·s
-Los coeficientes de Bauer (2013) y Janz (1988) se transcribieron de comparacion_fuentesV2 y sus
-rangos de validez están POR VERIFICAR en los PDF: mientras, se usa 300-500 °C (supuestos.toml).
+  No son ecuaciones impresas en el libro sino ajustes a sus valores tabulados para la sal solar:
+  ρ es la ec. (45.1) evaluada en 60 mol-% NaNO3 (reproduce la Tabla 45.2 a la tercera decimal);
+  μ reproduce la Tabla 45.7 interpolada a ~64 mol-% NaNO3 dentro de 0,2-2,2 % entre 600 y 720 K.
+  Janz solo tabula entre 625 y 720 K (densidad) y 570 y 720 K (viscosidad, 75 mol-%), así que se
+  usa el tramo común 625-720 K (351,85-446,85 °C) para no extrapolar (supuestos.toml).
 
 Convenciones: SI (T en K, resultado en kg/m³, J/(kg·K), Pa·s, W/(m·K)); nunca NaN.
 """
