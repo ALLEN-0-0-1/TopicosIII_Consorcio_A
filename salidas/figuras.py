@@ -21,7 +21,7 @@ matplotlib.rcParams["ps.fonttype"] = 42
 
 
 # --- Leyendas: siempre en el mismo lugar y nunca sobre las curvas ---------------------------------
-# Regla del grupo (Alejandro, 06/12/2026): la leyenda de toda figura va en el mismo lugar y no puede
+# Regla: la leyenda de toda figura va en el mismo lugar y no puede
 # tocar ninguna curva. La única ubicación que cumple las dos cosas en cualquier figura es FUERA del
 # área de datos: centrada bajo el rótulo del eje X de cada gráfico. Dentro del gráfico, loc="best"
 # cambia de lugar entre figuras y puede quedar encima de una curva si los datos cambian.
@@ -126,6 +126,8 @@ def guardar(fig, ruta: Path, dpi: int = 200) -> Path:
     """
     ruta = Path(ruta)
     _ubicar_leyendas(fig)
-    fig.savefig(ruta.with_suffix(".pdf"), bbox_inches="tight")
+    # Sin fecha de creación en los metadatos del PDF: el archivo no lleva fechas y, con el mismo
+    # código, se regenera idéntico (reproducible).
+    fig.savefig(ruta.with_suffix(".pdf"), bbox_inches="tight", metadata={"CreationDate": None})
     fig.savefig(ruta.with_suffix(".png"), dpi=dpi, bbox_inches="tight")
     return ruta.with_suffix(".png")

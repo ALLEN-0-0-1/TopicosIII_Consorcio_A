@@ -59,7 +59,7 @@ def escribir_tabla(ruta: Path, filas: Iterable[dict], columnas: list[Columna]) -
 
 
 # --- LaTeX -------------------------------------------------------------------------------------
-# Reglas del grupo para LaTeX: acentos en UTF-8 directo (nada de \'a) y sin espacio fino. Con
+# Reglas para LaTeX: acentos en UTF-8 directo (nada de \'a) y sin espacio fino. Con
 # pdflatex + inputenc utf8 los acentos del castellano compilan, pero las letras griegas y algunos
 # símbolos no: se traducen a modo matemático o a comandos de texto estándar.
 _LATEX = {

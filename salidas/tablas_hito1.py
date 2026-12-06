@@ -6,8 +6,8 @@ copiaban a mano desde prints. Copiar a mano rompe la regla "todo regenerable por
 donde se cuelan errores de transcripción. Cada función de aquí recalcula con el código del
 repositorio y escribe resultados/hito1/tablas/<nombre>.csv y .tex.
 
-Cierre del balance usado en todas las tablas: calibrar(mando="eta_BP"), el cierre A adoptado el
-5/12/2026 (HR 9600 kJ/kWh, η_BP 0,829, vapor vivo 283,5 kg/s). OJO: calibrar() sin argumentos usa
+Cierre del balance usado en todas las tablas: calibrar(mando="eta_BP"), el cierre A adoptado
+(HR 9600 kJ/kWh, η_BP 0,829, vapor vivo 283,5 kg/s). OJO: calibrar() sin argumentos usa
 mando="eta_caldera" y da otro punto (277 kg/s); por eso se pasa explícito.
 """
 from __future__ import annotations
@@ -104,7 +104,7 @@ def filas_extracciones(r) -> list[dict]:
 
 def tabla_diseno(carpeta: Path, r=None) -> list[Path]:
     r = r or cierre_diseno()
-    nota = ("Cierre A del 5/12/2026: calibrar(mando = 'eta_BP'). y = caudal extraído por kg de vapor vivo. "
+    nota = ("Cierre A: calibrar(mando = 'eta_BP'). y = caudal extraído por kg de vapor vivo. "
             "Calor al agua por calentador referido al caudal de vapor vivo.")
     return (escribir_ambas(carpeta, "h1_T1_2_punto_diseno", filas_punto_diseno(r), COL_DISENO,
                            "Punto de diseño de la unidad (T1.2)", nota)

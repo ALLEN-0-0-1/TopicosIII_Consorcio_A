@@ -119,7 +119,7 @@ def test_razon_PCI_PCS_orden_de_magnitud():
 
 
 def test_calibracion_por_eta_BP(cfg):
-    # Alternativa A (decisión 05/12/2026): caldera fija desde la fuente, BAA por turbina, se infiere
+    # Alternativa A: caldera fija desde la fuente, BAA por turbina, se infiere
     # el η_s efectivo de la BP. Debe quedar en un rango físico: bajo el valor seco (~0,88-0,90)
     # porque incluye humedad y pérdida de escape, pero no absurdo.
     rc, eta_bp = calibrar(cfg, "eta_BP")

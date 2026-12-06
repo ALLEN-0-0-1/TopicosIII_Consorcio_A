@@ -161,10 +161,10 @@ Mismos pasos, con estos comandos: `python3.12 -m venv .venv`, luego `source .ven
 | T1.5 condensador acoplado al mar | `ciclo/condensador_planta.py` | `test_condensador_planta.py`, `test_supuestos_condensador.py` | `h1_T1_5*` |
 | T1.6 curvas de carga 40-105 % | `ciclo/curvas_carga.py` | `test_curvas_carga.py` | `h1_T1_6*` (figura y tabla) |
 
-Decisiones del grupo registradas en `parametros/supuestos.toml`: hipótesis A del condensador (3/12/2026),
-cierre A del balance (η caldera desde Spliethoff, 5/12/2026), BP de un cuerpo doble flujo con álabe de
-1,0 m (5/12/2026), consumos propios 50 % fijos + 50 % proporcionales (5/12/2026). El fluido de la bomba
-de calor NO se elige en el Hito 1: C6 presenta alternativas (decisión del grupo 5/12/2026).
+Supuestos principales registrados en `parametros/supuestos.toml`: hipótesis A del condensador,
+cierre A del balance (η caldera desde Spliethoff), BP de un cuerpo doble flujo con álabe de
+1,0 m, consumos propios 50 % fijos + 50 % proporcionales. El fluido de la bomba
+de calor NO se elige en el Hito 1: C6 presenta alternativas.
 
 `generar_figuras.py --hito 1` tarda ~1 min (T1.5 y T1.6 resuelven ~300 balances acoplados).
 

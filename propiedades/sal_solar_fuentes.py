@@ -7,7 +7,7 @@ correlaciones de otras fuentes. Antes esas correlaciones estaban copiadas en la 
 y en la tabla de validación, y se evaluaban todas en 290-565 °C aunque ninguna fuente las define ahí.
 Aquí quedan escritas UNA vez, cada una con el rango de temperatura para el que su fuente la define
 (leído de parametros/supuestos.toml [sal_solar_fuentes]). Fuera de ese rango se lanza PropiedadError:
-decisión de Alejandro del 06/12/2026, no se amplía el rango de ningún modelo.
+no se amplía el rango de ningún modelo.
 
 Fuentes (t en °C, T en K)
 -------------------------
@@ -25,7 +25,7 @@ Bauer et al. (2013), Applied Energy 111, 1114-1119, doi:10.1016/j.apenergy.2013.
   El resumen informa dispersión entre autores de ±1,5 % en ρ, ±7 % en cp y ±15 % en k.
 Janz (1988), J. Phys. Chem. Ref. Data 17, Suppl. 2.
     ρ = 2,2905 - 6,7242e-4·T g/cm³ ; μ = 0,08720·exp(16980,40/(R·T)) mPa·s
-Los coeficientes de Bauer (2013) y Janz (1988) los transcribió el grupo (comparacion_fuentesV2) y sus
+Los coeficientes de Bauer (2013) y Janz (1988) se transcribieron de comparacion_fuentesV2 y sus
 rangos de validez están POR VERIFICAR en los PDF: mientras, se usa 300-500 °C (supuestos.toml).
 
 Convenciones: SI (T en K, resultado en kg/m³, J/(kg·K), Pa·s, W/(m·K)); nunca NaN.

@@ -4,7 +4,7 @@ Para qué
 --------
 C6 pide elegir el fluido con criterios termodinámicos y de seguridad, consultando las propiedades
 críticas en CoolProp, y verificar que el rango de validez del fluido cubre el ciclo. Este módulo
-entrega las herramientas; la ELECCIÓN es del grupo (se registra en supuestos.toml [bomba_calor]).
+entrega las herramientas; la ELECCIÓN se registra en supuestos.toml [bomba_calor].
 
 Física del primer filtro: la temperatura crítica
 ------------------------------------------------

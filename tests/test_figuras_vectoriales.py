@@ -22,7 +22,7 @@ def test_guarda_pdf_vectorial_y_png(tmp_path):
 
 
 def test_leyenda_bajo_el_eje_y_sin_tocar_otros_graficos(tmp_path):
-    """Regla del grupo (06/12/2026): la leyenda va siempre centrada bajo el eje X, fuera del área de
+    """Regla: la leyenda va siempre centrada bajo el eje X, fuera del área de
     las curvas, y la de un gráfico de arriba no puede caer sobre el gráfico de abajo."""
     from salidas.figuras import leyenda
 

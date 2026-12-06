@@ -20,7 +20,7 @@ Salida: resultados/hito1/memoria/memoria_calculo_hito1.md y .html
 Orden del cálculo (es el orden en que cada resultado alimenta al siguiente):
   0. Datos del enunciado y supuestos
   1. Propiedades C1-C7 (sin ellas no hay ningún balance)
-  2. T1.2 Balance de diseño y calibración del heat rate (mando η_BP, cierre A del 5/12/2026)
+  2. T1.2 Balance de diseño y calibración del heat rate (mando η_BP, cierre A)
   3. T1.3 Consistencia del condensador (hipótesis A, B y C)
   4. T1.4 Turbina fuera de diseño (Stodola, Baumann, pérdida de escape; calibra η_seco BP)
   5. T1.5 Acople turbina-condensador-mar (calibra UA y caudal de mar)
@@ -29,7 +29,6 @@ Orden del cálculo (es el orden en que cada resultado alimenta al siguiente):
 """
 from __future__ import annotations
 
-import datetime as _dt
 import platform
 import subprocess
 import sys
@@ -140,7 +139,7 @@ def _portada(m: Memoria) -> None:
     commit = _git("rev-parse", "--short", "HEAD") or "sin git"
     rama = _git("rev-parse", "--abbrev-ref", "HEAD") or "sin git"
     sucio = " (con cambios sin commit)" if _git("status", "--porcelain", "--untracked-files=no") else ""
-    d.p(f"Generada automáticamente el {_dt.datetime.now().strftime('%d/%m/%Y %H:%M')} con "
+    d.p(f"Generada automáticamente con "
         f"`python scripts/memoria_calculo.py`. Commit `{commit}` (rama `{rama}`){sucio}; "
         f"Python {platform.python_version()}, CoolProp {CoolProp.__version__}.")
     d.caja("ojo", "Cómo leer esta memoria",
@@ -305,7 +304,7 @@ def _propiedades(m: Memoria) -> None:
     m.paso("2.4", "C5 Sal solar 60 % NaNO3 / 40 % KNO3 (Zavoico 2001)",
            "La sal es el medio de almacenamiento de la batería de Carnot: la energía guardada es m·∫cp dT. "
            "No está en CoolProp, así que se usan correlaciones de Zavoico (2001), solo dentro de su rango "
-           "(300-600 °C; no se extrapola, decisión del 6/12). Por eso el tanque frío se fija en 300 °C.",
+           "(300-600 °C; no se extrapola). Por eso el tanque frío se fija en 300 °C.",
            supuestos=[("sal_solar", "correlacion"), ("sal_solar", "T_min_validez_C"), ("sal_solar", "T_max_validez_C"),
                       ("sal_solar", "T_tanque_frio_C")],
            datos=[("consorcio_a", "sal_solar", "T_max_uso_C"), ("consorcio_a", "sal_solar", "T_congelacion_C")],
@@ -336,7 +335,7 @@ def _propiedades(m: Memoria) -> None:
             filas_bc.append([f, "", "", "", "descartado: " + str(err).split(": ", 1)[-1]])
     m.paso("2.5", "C6 Fluido de la bomba de calor (solo alternativas)",
            "La bomba de calor debe entregar calor a la sal hasta 200 °C (Tabla 2). Para condensar con calor latente "
-           "útil, el fluido debe estar bien bajo su punto crítico. Decisión del grupo (5/12): en el Hito 1 NO se "
+           "útil, el fluido debe estar bien bajo su punto crítico. En el Hito 1 NO se "
            "elige el fluido, solo se presentan alternativas, porque la temperatura de trabajo de la BC se define en el Hito 2.",
            supuestos=[("bomba_calor_C6", "acercamiento_cond_K"), ("bomba_calor_C6", "margen_critico_K"),
                       ("bomba_calor_C6", "SH_min_K"), ("bomba_calor_C6", "T_ev_barrido_alto_C")],
@@ -513,7 +512,7 @@ def _t12(m: Memoria) -> dict:
     m.paso("3.5", "Cierre contra el heat rate garantizado (calibración de η_BP)",
            "Con los rendimientos de literatura el modelo da un HR distinto de 9.600. Es un problema inverso: un solo "
            "dato (el HR) y muchas incógnitas. Hay que fijar todo con literatura y declarar UN parámetro calibrado. "
-           "El grupo eligió (5/12) el rendimiento isentrópico EFECTIVO del cuerpo BP: es el más incierto de la "
+           "Se eligió el rendimiento isentrópico EFECTIVO del cuerpo BP: es el más incierto de la "
            "turbina (agrupa etapas, humedad y pérdida de escape) y el que el modelo trataba de forma más optimista. "
            "Ojo: calibrar() usa por defecto mando='eta_caldera'; el cierre adoptado es mando='eta_BP'.",
            supuestos=[("turbina_diseno", "eta_s_BP"), ("turbina_diseno", "eta_s_MP"), ("generador", "eta")],
@@ -536,7 +535,7 @@ def _t12(m: Memoria) -> dict:
                              dd.tabla(["Mando", "Código", "Valor ajustado", "ṁ_vv [kg/s]", "Q_cond [MW]", "Cierra"], filas_mando,
                                       nota="El mando cambia el caudal y el calor al condensador: por eso importa usar el adoptado (η_BP) en todo el repositorio.")),
            verificacion=[m.chk("Heat rate neto", r.heat_rate_kJ_kWh, hr_obj, 1, "kJ/kWh", "Tabla 1", tol=0.01),
-                         m.chk("η_BP calibrado", eta_bp, 0.829, 3, "-", "Cierre A acordado el 5/12/2026", tol=0.001)],
+                         m.chk("η_BP calibrado", eta_bp, 0.829, 3, "-", "Cierre A (mando η_BP)", tol=0.001)],
            codigo=["`ciclo/balance_diseno.py`: calibrar(cfg, mando='eta_BP'), heat_rate_objetivo(), cumple_cierre()."],
            conclusion=f"Con η_BP = {num(eta_bp, 3)} el balance reproduce exactamente 9.600 kJ/kWh. Contraste de abajo hacia "
                       "arriba (supuestos.toml): η seco 0,89-0,91 menos humedad y pérdida de escape da 0,81-0,85, así que el "
@@ -568,7 +567,7 @@ def _t12(m: Memoria) -> dict:
                        ("Rendimiento del ciclo (bruto, sin caldera)", num(r.eta_ciclo * 100, 2), "%", "")],
            verificacion=[m.chk("Calor al condensador", r.q_condensador * mv / 1e6, float(SUPUESTOS["condensador"]["Q_diseno_MW"]["valor"]),
                                1, "MW", "supuestos.toml [condensador] Q_diseno_MW (432)", tol=0.002),
-                         m.chk("Caudal de vapor vivo", mv, 283.5, 1, "kg/s", "Cierre A del 5/12/2026", tol=0.001)],
+                         m.chk("Caudal de vapor vivo", mv, 283.5, 1, "kg/s", "Cierre A (mando η_BP)", tol=0.001)],
            codigo=["`ciclo/balance_diseno.py`: resolver() (al final: balance global, escala a potencia, avisos). "
                    "Figuras: `ciclo/figuras_balance.py`, `ciclo/figuras_planta.py`."],
            conclusion=f"La primera ley cierra a {sci(r.error_balance)}. El condensador debe rechazar "
@@ -641,8 +640,8 @@ def _t13(m: Memoria) -> dict:
                                       "p 13,5 °C [kPa]", "p 16,5 °C [kPa]", "V escape máx [%]", "Restricciones"], filas_h,
                                      nota="V escape con una línea de expansión ESTIMADA (orden de magnitud); T1.5 lo recalcula con la turbina real de T1.4."),
            codigo=["`scripts/t13_consistencia_condensador.py`: caudal_mar(), hipotesis(). `ciclo/condensador.py`: UA_desde_punto(), presion_condensacion()."],
-           conclusion=f"Solo la hipótesis A (UA calibrado para 5 kPa en diseño) respeta todas las restricciones. Adoptada por el "
-                      f"grupo el 3/12/2026. Con Q fijo da UA = {num(A['UA'] / 1e6, 2)} MW/K y TTD = {num(A['TTD'], 2)} K; T1.5 la "
+           conclusion=f"Solo la hipótesis A (UA calibrado para 5 kPa en diseño) respeta todas las restricciones. Es la hipótesis "
+                      f"adoptada. Con Q fijo da UA = {num(A['UA'] / 1e6, 2)} MW/K y TTD = {num(A['TTD'], 2)} K; T1.5 la "
                       "recalibra con el calor del modelo acoplado (paso 6.1).")
     return {"UA_t13": A["UA"], "m_cw_t13": m_cw, "TTD_t13": A["TTD"]}
 
@@ -715,7 +714,7 @@ def _t14(m: Memoria, t12: dict) -> dict:
                          m.chk("Caudal de vapor vivo T1.4 vs T1.2", dd_.m_vivo, r12.m_vivo, 2, "kg/s", "Paso 3.5", tol=0.001),
                          m.chk("Calor al condensador T1.4 vs T1.2", dd_.Q_cond / 1e6, r12.q_condensador * r12.m_vivo / 1e6, 1, "MW", "Paso 3.6", tol=0.002),
                          m.chk("Trabajo BP T1.4 vs T1.2", W_BP_14 / 1e6, W_BP_12 / 1e6, 2, "MW", "Paso 3.6", tol=0.005),
-                         m.chk("η_seco BP", par.eta_seco_BP, 0.882, 3, "-", "Decisión BP del 5/12/2026", tol=0.001)],
+                         m.chk("η_seco BP", par.eta_seco_BP, 0.882, 3, "-", "Configuración BP adoptada", tol=0.001)],
            codigo=["`ciclo/fuera_diseno.py`: calibrar_diseno(), punto_diseno(), config_diseno() (que llama calibrar(mando='eta_BP')). "
                    "`ciclo/turbina.py`: expansion_baumann(), EscapeBP.velocidad_anular(), EscapeBP.perdida(), EscapeBP.h_UEEP()."],
            conclusion=f"η_seco = {num(par.eta_seco_BP, 3)} (T1.4) y η_efectivo = {num(t12['eta_bp'], 3)} (T1.2) describen la MISMA "

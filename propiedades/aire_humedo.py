@@ -1,6 +1,6 @@
 """Propiedades del aire húmedo (capacidad C2 del enunciado) sobre CoolProp HAPropsSI.
 
-Origen: módulo C2 escrito por el grupo (cuaderno "C2_modulo aire humedo", 05/12/2026), adaptado a
+Origen: módulo C2 escrito por el grupo (cuaderno "C2_modulo aire humedo"), adaptado a
 las convenciones del repositorio (PropiedadError, docstrings, sin instalación de paquetes dentro del
 código y sin el balance de prueba antiguo que venía pegado al final del cuaderno).
 

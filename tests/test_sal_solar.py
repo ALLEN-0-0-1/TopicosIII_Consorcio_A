@@ -2,11 +2,11 @@
 
 Fuentes independientes, con su rango de validez, en propiedades/sal_solar_fuentes.py:
 - Frantz et al. (2023), doi:10.1016/j.ijheatmasstransfer.2022.123563, Tabla 2: ρ, cp, μ en 300-550 °C
-  y k en 300-500 °C (coeficientes y rangos leídos del PDF el 06/12/2026).
+  y k en 300-500 °C (coeficientes y rangos leídos del PDF).
 - Bauer et al. (2013), doi:10.1016/j.apenergy.2013.04.072: ρ, cp, k (rango por verificar; 300-500 °C).
 - Janz (1988), J. Phys. Chem. Ref. Data 17 Suppl. 2: ρ, μ (rango por verificar; 300-500 °C).
 
-Regla (decisión de Alejandro, 06/12/2026): ningún modelo se evalúa fuera del rango que define su
+Regla: ningún modelo se evalúa fuera del rango que define su
 fuente. Cada contraste se hace en el tramo común de validez, dentro del rango de uso 290-565 °C.
 Zavoico está definido en 300-600 °C, así que la banda 290-300 °C queda sin modelo adoptado.
 
@@ -56,7 +56,7 @@ def test_zavoico_solo_en_300_600():
 
 
 def test_tanque_frio_dentro_del_modelo_y_del_uso():
-    """Decisión 06/12/2026: tanque frío a 300 °C, dentro del rango de Zavoico y del de uso (Tabla 2)."""
+    """Supuesto: tanque frío a 300 °C, dentro del rango de Zavoico y del de uso (Tabla 2)."""
     from parametros import dato, supuesto
     T_frio = supuesto("sal_solar", "T_tanque_frio_C") + K0
     lo, hi = S.rango()
