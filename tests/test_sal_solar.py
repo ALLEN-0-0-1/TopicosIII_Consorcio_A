@@ -1,21 +1,20 @@
 """Validación de C5 (sal solar, correlaciones de Zavoico 2001).
 
-Fuentes independientes (correlaciones transcritas por el grupo en comparacion_fuentesV2; VERIFICAR
-los coeficientes en los PDF):
-- Bauer et al. (2013), Applied Energy 111, 1114-1119, doi:10.1016/j.apenergy.2013.04.072:
-  ρ = 2106 - 0,66795·t ; cp = 1540,4 + 0,030924·t ; k = 0,3804 + 3,452e-4·t (t en °C).
-  Incertidumbres declaradas por la fuente: ρ ±1,5 %, cp ±7 %, k ±1,5 %.
-- Janz (1988), J. Phys. Chem. Ref. Data 17 (Suppl. 2): ρ = 2,2905 - 6,7242e-4·T g/cm³ ;
-  μ = 0,08720·exp(16980,40/(R·T)) mPa·s (T en K).
-Rango comparado: 290-565 °C (el de uso; incluye los 10 K extrapolados bajo 300 °C).
+Fuentes independientes, con su rango de validez, en propiedades/sal_solar_fuentes.py:
+- Frantz et al. (2023), doi:10.1016/j.ijheatmasstransfer.2022.123563, Tabla 2: ρ, cp, μ en 300-550 °C
+  y k en 300-500 °C (coeficientes y rangos leídos del PDF el 06/12/2026).
+- Bauer et al. (2013), doi:10.1016/j.apenergy.2013.04.072: ρ, cp, k (rango por verificar; 300-500 °C).
+- Janz (1988), J. Phys. Chem. Ref. Data 17 Suppl. 2: ρ, μ (rango por verificar; 300-500 °C).
 
-Desviaciones sobre 0,5 % (explicadas, no escondidas):
-- cp: hasta 3,6 % contra Bauer. Zavoico tiene pendiente (cp crece con T) y Bauer es casi plano.
-  Está dentro de la incertidumbre de la medición de Bauer (±7 %). Efecto: el inventario de sal del
-  Hito 2 tiene ±3 % de incertidumbre por esta sola causa (declarar en el informe).
-- μ: hasta 15 % contra Janz. El polinomio de Zavoico es un ajuste y Janz es la evaluación crítica de
-  datos. μ solo afecta caídas de presión y coeficientes de película, no los balances de energía.
-- k: hasta 4,4 % contra Bauer. Afecta solo la transferencia de calor del generador de vapor.
+Regla (decisión de Alejandro, 06/12/2026): ningún modelo se evalúa fuera del rango que define su
+fuente. Cada contraste se hace en el tramo común de validez, dentro del rango de uso 290-565 °C.
+Zavoico está definido en 300-600 °C, así que la banda 290-300 °C queda sin modelo adoptado.
+
+Desviaciones sobre 0,5 % (explicadas, no escondidas; texto completo en salidas/validacion.py):
+- cp: hasta 3,6 % (Bauer) y 2,3 % (Frantz), dentro de la incertidumbre de cada fuente (±7 % y ±3,3 %).
+- μ: hasta 7,4 % (Janz, 300-500 °C) y 14 % (Frantz, a 550 °C). Solo afecta caídas de presión y h.
+- k: 3,3 % contra Bauer, pero hasta 24 % contra Frantz a 500 °C: pendientes de signo opuesto.
+- ρ: 1,0 % contra Frantz a 550 °C (Frantz usa Bauer 2018 VAR, pendiente más fuerte).
 """
 import math
 
@@ -23,61 +22,115 @@ import numpy as np
 import pytest
 
 from propiedades import sal_solar as S
+from propiedades import sal_solar_fuentes as SF
 from propiedades.agua import PropiedadError
 
 K0 = 273.15
-R = 8.314
-T = np.linspace(290.0, 565.0, 56) + K0
-t = T - K0
 TOL = 0.005
+F, B, J = "Frantz et al. (2023)", "Bauer et al. (2013)", "Janz (1988)"
+Z = {"rho": S.densidad, "cp": S.cp, "mu": S.viscosidad, "k": S.conductividad}
 
 
-def _max_rel(a, b):
-    return float(np.max(np.abs(np.asarray(a) / np.asarray(b) - 1.0)))
+@pytest.fixture(scope="module")
+def fuentes():
+    return SF.fuentes()
 
 
-def test_densidad_contra_janz_y_bauer():
-    rho = [S.densidad(x) for x in T]
-    assert _max_rel(rho, 1000 * (2.2905 - 6.7242e-4 * T)) < TOL
-    assert _max_rel(rho, 2106 - 0.66795 * t) < TOL
+def _desv_max(prop, c, n=56):
+    """Desviación relativa máxima de Zavoico contra la correlación c en su tramo común de validez."""
+    tramo = SF.interseccion(c, *S.rango())
+    assert tramo is not None
+    T = np.linspace(*tramo, n)
+    return max(abs(Z[prop](x) / c(x) - 1.0) for x in T)
 
 
-def test_cp_contra_bauer_dentro_de_su_incertidumbre():
-    d = _max_rel([S.cp(x) for x in T], 1540.4 + 0.030924 * t)
-    assert 0.005 < d < 0.07  # mayor que 0,5 %: explicado en el docstring
+# --- Rangos: nada se extrapola --------------------------------------------------------------------
+def test_zavoico_solo_en_300_600():
+    lo, hi = S.rango()
+    assert (lo - K0, hi - K0) == (300.0, 600.0)
+    S.estado(300 + K0)
+    S.estado(600 + K0)
+    for malo in (290 + K0, 299.9 + K0, 600.1 + K0, math.nan):
+        with pytest.raises(PropiedadError):
+            S.cp(malo)
 
 
-def test_viscosidad_contra_janz():
-    d = _max_rel([S.viscosidad(x) for x in T], 0.08720e-3 * np.exp(16980.40 / (R * T)))
-    assert d < 0.15
+def test_rangos_de_frantz_leidos_del_paper(fuentes):
+    fr = fuentes[F]
+    for p in ("rho", "cp", "mu"):
+        assert (fr[p].T_min - K0, fr[p].T_max - K0) == (300.0, 550.0)
+    assert (fr["k"].T_min - K0, fr["k"].T_max - K0) == (300.0, 500.0)  # sobre 500 °C la fuente extrapola
 
 
-def test_conductividad_contra_bauer():
-    assert _max_rel([S.conductividad(x) for x in T], 0.3804 + 3.452e-4 * t) < 0.05
+@pytest.mark.parametrize("nombre,prop,T_malo", [(F, "k", 510.0), (F, "cp", 560.0), (F, "rho", 295.0),
+                                                 (B, "cp", 520.0), (J, "mu", 290.0)])
+def test_fuentes_no_extrapolan(fuentes, nombre, prop, T_malo):
+    with pytest.raises(PropiedadError):
+        fuentes[nombre][prop](T_malo + K0)
 
 
+# --- Transcripción de Frantz (valores que se pueden mirar en el PDF) -----------------------------
+def test_frantz_valores_puntuales(fuentes):
+    fr = fuentes[F]
+    assert fr["cp"](400 + K0) == 1529.0
+    assert fr["rho"](400 + K0) == pytest.approx(2118 - 0.7185 * 400, rel=1e-12)
+    assert fr["k"](400 + K0) == pytest.approx(0.54692 - 2.2849e-4 * 400, rel=1e-12)
+    # Fig. 9 de Frantz: μ ≈ 1,8 mPa·s a 400 °C y ≈ 1,3 a 500 °C (lectura del gráfico, ±0,1)
+    assert fr["mu"](400 + K0) * 1e3 == pytest.approx(1.8, abs=0.1)
+    assert fr["mu"](500 + K0) * 1e3 == pytest.approx(1.3, abs=0.1)
+
+
+def test_frantz_mu_coincide_con_janz(fuentes):
+    """Frantz obtiene μ interpolando Janz (1988): las dos curvas deben casi coincidir donde se solapan."""
+    tramo = SF.interseccion(fuentes[F]["mu"], fuentes[J]["mu"].T_min, fuentes[J]["mu"].T_max)
+    T = np.linspace(*tramo, 50)
+    assert max(abs(fuentes[F]["mu"](x) / fuentes[J]["mu"](x) - 1) for x in T) < TOL
+
+
+# --- Contraste de Zavoico ------------------------------------------------------------------------
+def test_densidad_contra_janz_y_bauer(fuentes):
+    assert _desv_max("rho", fuentes[J]["rho"]) < TOL
+    assert _desv_max("rho", fuentes[B]["rho"]) < TOL
+
+
+def test_densidad_contra_frantz(fuentes):
+    d = _desv_max("rho", fuentes[F]["rho"])
+    assert 0.005 < d < 0.015  # 1,0 % a 550 °C: pendientes distintas (explicado en validacion.py)
+
+
+def test_cp_dentro_de_la_incertidumbre_de_cada_fuente(fuentes):
+    assert 0.005 < _desv_max("cp", fuentes[B]["cp"]) < 0.07     # Bauer: ±7 %
+    assert 0.005 < _desv_max("cp", fuentes[F]["cp"]) < 0.033    # Frantz: ±3,3 %
+
+
+def test_viscosidad_contra_janz_y_frantz(fuentes):
+    assert _desv_max("mu", fuentes[J]["mu"]) < 0.08
+    assert _desv_max("mu", fuentes[F]["mu"]) < 0.15
+
+
+def test_conductividad_contra_bauer_y_frantz(fuentes):
+    assert _desv_max("k", fuentes[B]["k"]) < 0.05
+    # Frantz: k baja con T y Zavoico sube. La desviación crece de ~4,5 % a 300 °C a ~24 % a 500 °C.
+    c = fuentes[F]["k"]
+    assert S.conductividad(300 + K0) / c(300 + K0) - 1 == pytest.approx(0.045, abs=0.005)
+    assert S.conductividad(500 + K0) / c(500 + K0) - 1 == pytest.approx(0.243, abs=0.005)
+
+
+# --- Energía y exergía (en el rango de Zavoico) ---------------------------------------------------
 def test_delta_h_y_delta_s_son_integrales_de_cp():
-    T1, T2 = 290 + K0, 565 + K0
+    T1, T2 = 300 + K0, 565 + K0
     x = np.linspace(T1, T2, 20001)
     c = np.array([S.cp(v) for v in x])
     assert S.delta_h(T1, T2) == pytest.approx(np.trapezoid(c, x), rel=1e-8)
     assert S.delta_s(T1, T2) == pytest.approx(np.trapezoid(c / x, x), rel=1e-8)
-    assert S.delta_h(T1, T2) == pytest.approx(417e3, rel=0.01)  # orden de magnitud: ~1,5 kJ/kgK · 275 K
+    assert S.delta_h(T1, T2) == pytest.approx(402e3, rel=0.01)  # orden de magnitud: ~1,52 kJ/kgK · 265 K
 
 
 def test_exergia_menor_que_energia():
     T0 = 13.5 + K0
-    dex = S.delta_ex(290 + K0, 565 + K0, T0)
-    dh = S.delta_h(290 + K0, 565 + K0)
-    # factor de Carnot a la temperatura media termodinámica Δh/Δs
-    Tm = dh / S.delta_s(290 + K0, 565 + K0)
+    T1, T2 = 300 + K0, 565 + K0
+    dex = S.delta_ex(T1, T2, T0)
+    dh = S.delta_h(T1, T2)
+    Tm = dh / S.delta_s(T1, T2)  # temperatura media termodinámica
     assert dex == pytest.approx(dh * (1 - T0 / Tm), rel=1e-12)
     assert 0.5 < dex / dh < 0.65
-
-
-def test_rango_explicito():
-    S.estado(290 + K0)
-    S.estado(600 + K0)
-    for malo in (280 + K0, 610 + K0, math.nan):
-        with pytest.raises(PropiedadError):
-            S.cp(malo)

@@ -65,7 +65,8 @@ def test_agua_liquida_y_aire_saturado(em):
 
 
 def test_exergia_del_calor_de_la_sal(em):
-    T1, T2 = 290 + K0, 565 + K0
+    # 300 °C y no 290: Zavoico solo está definido en 300-600 °C (no se extrapola)
+    T1, T2 = 300 + K0, 565 + K0
     Tm = X.T_media_termodinamica(S.delta_h(T1, T2), S.delta_s(T1, T2))
     assert X.fisica_sal(T1, T2, em) == pytest.approx(S.delta_h(T1, T2) * X.factor_carnot(Tm, em), rel=1e-12)
 

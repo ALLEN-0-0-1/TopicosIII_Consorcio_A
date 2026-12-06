@@ -13,8 +13,13 @@ el estándar de diseño de centrales de torre (las usan NREL SAM y SolarTherm). 
     cp = 1443 + 0,172·T                                  J/(kg·K)
     μ  = (22,714 - 0,120·T + 2,281e-4·T² - 1,474e-7·T³)·1e-3   Pa·s
     k  = 0,443 + 1,9e-4·T                                W/(m·K)
-Rango declarado por la fuente: 300-600 °C. El proyecto usa 290-565 °C (Tabla 2), así que el extremo
-frío es una extrapolación de 10 K, declarada en supuestos.toml y contrastada en las pruebas.
+Rango declarado por la fuente: 300-600 °C (573-873 K; Serrano-López et al. 2013, doi:10.1016/j.cep.2013.07.008).
+El modelo se usa SOLO en ese rango (decisión de Alejandro, 06/12/2026: no se extrapola). Ojo: el rango
+de uso del proyecto es 290-565 °C (Tabla 2), así que la banda 290-300 °C del tanque frío queda sin
+modelo adoptado y una llamada ahí lanza PropiedadError. Cómo cubrirla se decide antes del Hito 2.
+
+Fuentes de contraste (Frantz et al. 2023, Bauer et al. 2013, Janz 1988): propiedades/sal_solar_fuentes.py,
+cada una con su propio rango de validez.
 
 Lo que más importa para el proyecto es cp: la energía almacenada es m·∫cp dT. Entre fuentes, cp
 difiere 1-3 % (ver pruebas), lo que se traslada directo al inventario de sal del Hito 2.

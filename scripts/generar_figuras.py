@@ -40,7 +40,7 @@ def figura(hito: int):
 # --- Hito 1 ------------------------------------------------------------------
 @figura(1)
 def t11_sal_solar(carpeta: Path) -> list[Path]:
-    """T1.1d (C5): propiedades de la sal solar, Zavoico (2001) contra Bauer (2013) y Janz (1988)."""
+    """T1.1d (C5): sal solar, Zavoico (2001) contra Frantz (2023), Bauer (2013) y Janz (1988), cada una en su rango."""
     from propiedades import figuras_propiedades
     return figuras_propiedades.generar(carpeta / "figuras")
 
