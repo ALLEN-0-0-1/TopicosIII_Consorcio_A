@@ -95,8 +95,9 @@ frac_fija = { valor = 0.5, fuente = "Decisión del grupo 05/12/2026: los consumo
 
 [sal_solar]
 correlacion = { valor = 1, fuente = "1 = Zavoico (2001), Solar Power Tower Design Basis Document, SAND2001-2100, Sandia National Laboratories, doi:10.2172/786629 (DOI por verificar), Tabla de propiedades de la sal solar 60 % NaNO3 / 40 % KNO3; estándar de facto (NREL SAM, SolarTherm). Elegida por el grupo (módulo C5, 05/12/2026). Validada contra Bauer et al. (2013) y Janz (1988)", tarea = "T1.1d" }
-T_min_validez_C = { valor = 300.0, fuente = "Límite inferior de Zavoico (2001): 300-600 °C (573-873 K; confirmado para ρ en Serrano-López et al. 2013, Molten salts database for energy applications, Chem. Eng. Process. 73, 87-102, doi:10.1016/j.cep.2013.07.008, Tabla 2). Decisión de Alejandro 06/12/2026: NO se extrapola. Consecuencia: la banda 290-300 °C del rango de uso (Tabla 2) queda sin modelo adoptado; cómo cubrirla se decide antes del Hito 2", tarea = "T1.1d" }
+T_min_validez_C = { valor = 300.0, fuente = "Límite inferior de Zavoico (2001): 300-600 °C (573-873 K; confirmado para ρ en Serrano-López et al. 2013, Molten salts database for energy applications, Chem. Eng. Process. 73, 87-102, doi:10.1016/j.cep.2013.07.008, Tabla 2). Decisión de Alejandro 06/12/2026: NO se extrapola. Consecuencia: la banda 290-300 °C del rango de uso (Tabla 2) queda sin modelo adoptado; por eso el tanque frío se fija en 300 °C (T_tanque_frio_C)", tarea = "T1.1d" }
 T_max_validez_C = { valor = 600.0, fuente = "Límite superior de Zavoico (2001), misma fuente. El uso llega a 565 °C (Tabla 2)", tarea = "T1.1d" }
+T_tanque_frio_C = { valor = 300.0, fuente = "Decisión de Alejandro 06/12/2026: el tanque frío opera a 300 °C y no a 290 °C, para que toda la sal quede dentro del rango de Zavoico (300-600 °C) sin extrapolar. Sigue dentro del rango de uso de la Tabla 2 (290-565 °C). Costo: el ΔT de la sal baja de 275 a 265 K, ~4 % más de inventario de sal (Hito 2). Margen sobre la congelación (238 °C): 62 K", tarea = "T1.1d" }
 
 [sal_solar_fuentes]
 # Rango de validez de cada FUENTE DE CONTRASTE de C5. Cada correlación se evalúa y se grafica solo

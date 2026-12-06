@@ -55,6 +55,17 @@ def test_zavoico_solo_en_300_600():
             S.cp(malo)
 
 
+def test_tanque_frio_dentro_del_modelo_y_del_uso():
+    """Decisión 06/12/2026: tanque frío a 300 °C, dentro del rango de Zavoico y del de uso (Tabla 2)."""
+    from parametros import dato, supuesto
+    T_frio = supuesto("sal_solar", "T_tanque_frio_C") + K0
+    lo, hi = S.rango()
+    assert lo <= T_frio <= hi
+    assert dato("consorcio_a", "sal_solar", "T_min_uso_C") + K0 <= T_frio
+    assert T_frio > dato("consorcio_a", "sal_solar", "T_congelacion_C") + K0
+    S.estado(T_frio)  # no lanza
+
+
 def test_rangos_de_frantz_leidos_del_paper(fuentes):
     fr = fuentes[F]
     for p in ("rho", "cp", "mu"):

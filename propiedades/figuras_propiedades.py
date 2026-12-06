@@ -88,7 +88,7 @@ def generar(carpeta: Path) -> list[Path]:
             ax.spines[s].set_visible(False)
         ax.legend(fontsize=7, frameon=False)
     fig.suptitle("Sal solar 60/40: cada correlación solo en el rango que define su fuente\n"
-                 "(gris: rango de uso 290-565 °C; rayado: 290-300 °C, uso sin modelo adoptado)", fontsize=10.5)
+                 "(gris: rango de uso 290-565 °C; rayado: 290-300 °C, sin modelo adoptado; tanque frío fijado en 300 °C)", fontsize=10.5)
     fig.tight_layout()
     ruta = carpeta / "h1_T1_1_sal_solar.png"
     guardar(fig, ruta, dpi=200)

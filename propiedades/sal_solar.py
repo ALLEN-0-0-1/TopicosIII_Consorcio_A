@@ -16,7 +16,8 @@ el estándar de diseño de centrales de torre (las usan NREL SAM y SolarTherm). 
 Rango declarado por la fuente: 300-600 °C (573-873 K; Serrano-López et al. 2013, doi:10.1016/j.cep.2013.07.008).
 El modelo se usa SOLO en ese rango (decisión de Alejandro, 06/12/2026: no se extrapola). Ojo: el rango
 de uso del proyecto es 290-565 °C (Tabla 2), así que la banda 290-300 °C del tanque frío queda sin
-modelo adoptado y una llamada ahí lanza PropiedadError. Cómo cubrirla se decide antes del Hito 2.
+modelo adoptado y una llamada ahí lanza PropiedadError. Decisión de Alejandro (06/12/2026): el tanque
+frío opera a 300 °C (supuestos.toml [sal_solar] T_tanque_frio_C), así que la banda no se usa.
 
 Fuentes de contraste (Frantz et al. 2023, Bauer et al. 2013, Janz 1988): propiedades/sal_solar_fuentes.py,
 cada una con su propio rango de validez.
