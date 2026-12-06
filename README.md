@@ -172,7 +172,7 @@ de calor NO se elige en el Hito 1: C6 presenta alternativas (decisión del grupo
 
 Todo sale de `python scripts/generar_figuras.py --hito 1` a `resultados/hito1/`. En LaTeX, una figura se
 incluye con `\includegraphics{resultados/hito1/figuras/<nombre>.pdf}` y una tabla con
-`\input{resultados/hito1/tablas/<nombre>.tex}` (preámbulo: `booktabs` y `graphicx`).
+`\input{resultados/hito1/tablas/<nombre>.tex}` (preámbulo: `booktabs` y `graphicx`; el registro de supuestos usa además `longtable` y `array`).
 
 | Archivo | Qué muestra | Dónde va |
 |---|---|---|
@@ -189,6 +189,7 @@ incluye con `\includegraphics{resultados/hito1/figuras/<nombre>.pdf}` y una tabl
 | `figuras/h1_T1_4a_tragado`, `h1_T1_4b_perdida_escape` | Stodola y pérdida de escape del BP | Cuerpo |
 | `figuras/h1_T1_5a_presion_condensacion`, `h1_T1_5b_restricciones` | p de condensación y restricciones vs carga y mar | Cuerpo |
 | `figuras/h1_T1_6_heat_rate_potencia`, `tablas/h1_T1_6_curva_carga` | Heat rate y potencia 40-105 % (la tabla es insumo del Hito 2) | Cuerpo |
+| `tablas/h1_anexo_supuestos` | Todos los supuestos de `parametros/supuestos.toml` con valor, unidad, tarea y fuente (el CSV marca los "por verificar") | Anexo C |
 
 La columna "Dónde va" es una propuesta para respetar las 6 páginas: la decide el grupo.
 

@@ -71,6 +71,7 @@ _LATEX = {
     "α": r"$\alpha$", "β": r"$\beta$", "γ": r"$\gamma$", "Δ": r"$\Delta$", "δ": r"$\delta$",
     "ε": r"$\varepsilon$", "η": r"$\eta$", "λ": r"$\lambda$", "μ": r"$\mu$", "ν": r"$\nu$",
     "ρ": r"$\rho$", "σ": r"$\sigma$", "τ": r"$\tau$", "φ": r"$\varphi$", "ω": r"$\omega$",
+    "π": r"$\pi$", "→": r"$\rightarrow$", "∝": r"$\propto$",
 }
 
 
@@ -115,3 +116,70 @@ def escribir_ambas(carpeta: Path, nombre: str, filas: list[dict], columnas: list
     carpeta = Path(carpeta)
     return [escribir_tabla(carpeta / f"{nombre}.csv", filas, columnas),
             escribir_tabla_latex(carpeta / f"{nombre}.tex", filas, columnas, titulo, f"tab:{nombre}", nota, ancho)]
+
+
+def _cortable(texto_latex: str) -> str:
+    """Permite cortar la línea después de "/" y "_" (DOI, rutas, nombres de variable).
+
+    Por qué: en una columna de ancho fijo, un DOI como 10.1016/j.ijheatmasstransfer.2022.123563 es
+    una sola "palabra" para LaTeX, que no la corta y la deja salir del margen. \\allowbreak marca un
+    punto de corte opcional que no agrega espacio si no se usa.
+    """
+    return texto_latex.replace("/", r"/\allowbreak{}").replace(r"\_", r"\_\allowbreak{}")
+
+
+def escribir_tabla_larga_latex(ruta: Path, grupos: list[tuple[str, list[dict]]], columnas: list[Columna],
+                               anchos: list[str | None], titulo: str, etiqueta: str, nota: str = "") -> Path:
+    """Tabla larga (varias páginas) con longtable, agrupada en bloques con un título por bloque.
+
+    Por qué no sirve escribir_tabla_latex: un entorno table no se corta entre páginas, y una tabla
+    de anexo con decenas de filas y textos largos (fuentes, justificaciones) no cabe en una. Aquí
+    cada columna puede tener ancho fijo (p{...}) para que el texto largo haga salto de línea, y el
+    encabezado se repite en cada página.
+
+    grupos: lista de (título del bloque, filas). Un título vacío no escribe fila de bloque.
+    anchos: por columna, None (ajuste automático: l para texto, r para números) o un ancho LaTeX,
+            p. ej. "0.45\\linewidth", que se convierte en una columna p{...} con texto a la izquierda.
+    Requiere en el preámbulo: \\usepackage{longtable} y \\usepackage{booktabs}.
+    """
+    ruta = Path(ruta)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    if len(anchos) != len(columnas):
+        raise ValueError("anchos debe tener un elemento por columna")
+    alin = "".join(
+        (("l" if c.decimales is None else "r") if a is None else rf">{{\raggedright\arraybackslash}}p{{{a}}}")
+        for c, a in zip(columnas, anchos))
+    n = len(columnas)
+    enc = " & ".join(latex_texto(c.encabezado) for c in columnas) + r" \\"
+    lineas = [
+        "% Generado por scripts/generar_figuras.py. No editar a mano: se sobrescribe.",
+        "% Requiere \\usepackage{longtable}, \\usepackage{booktabs} y \\usepackage{array}.",
+        # Separación de columnas menor que la normal (6 pt): con textos largos la tabla debe caber
+        # en el ancho de línea sin \resizebox (que no funciona con longtable).
+        r"\begingroup\footnotesize\setlength{\tabcolsep}{3pt}",
+        rf"\begin{{longtable}}{{{alin}}}",
+        rf"\caption{{{latex_texto(titulo)}}}\label{{{etiqueta}}} \\",
+        r"\toprule", enc, r"\midrule", r"\endfirsthead",
+        rf"\multicolumn{{{n}}}{{l}}{{\emph{{(continuación)}}}} \\",
+        r"\toprule", enc, r"\midrule", r"\endhead",
+        r"\bottomrule", r"\endlastfoot",
+    ]
+    for i, (titulo_grupo, filas) in enumerate(grupos):
+        if titulo_grupo:
+            if i > 0:
+                lineas.append(r"\addlinespace")
+            lineas.append(rf"\multicolumn{{{n}}}{{l}}{{\textbf{{{latex_texto(titulo_grupo)}}}}} \\*")
+        for fila in filas:
+            celdas = []
+            for c, a in zip(columnas, anchos):
+                t = latex_texto(formatear(fila.get(c.clave), c))
+                if a is not None:
+                    t = _cortable(t)
+                celdas.append(t)
+            lineas.append(" & ".join(celdas) + r" \\")
+    lineas.append(r"\end{longtable}")
+    if nota:
+        lineas.append(rf"\par\smallskip\noindent\parbox{{\linewidth}}{{{latex_texto(nota)}}}")
+    lineas.append(r"\endgroup")
+    ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    return ruta
