@@ -9,6 +9,7 @@ En LaTeX:  \\includegraphics[width=\\linewidth]{figuras/h1_T1_6_heat_rate_potenc
 """
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 import matplotlib
@@ -19,6 +20,104 @@ matplotlib.rcParams["pdf.fonttype"] = 42
 matplotlib.rcParams["ps.fonttype"] = 42
 
 
+# --- Leyendas: siempre en el mismo lugar y nunca sobre las curvas ---------------------------------
+# Regla del grupo (Alejandro, 06/12/2026): la leyenda de toda figura va en el mismo lugar y no puede
+# tocar ninguna curva. La única ubicación que cumple las dos cosas en cualquier figura es FUERA del
+# área de datos: centrada bajo el rótulo del eje X de cada gráfico. Dentro del gráfico, loc="best"
+# cambia de lugar entre figuras y puede quedar encima de una curva si los datos cambian.
+_PAD_PT = 4.0  # separación vertical entre el rótulo del eje X y la leyenda [pt]
+
+
+def leyenda(ax, ncol: int | None = None, fontsize: float = 8, **kw):
+    """Leyenda de ax, centrada bajo su eje X (fuera del área de las curvas).
+
+    ncol: columnas. Por omisión se parte con hasta 3 y, al guardar, se bajan hasta que la leyenda
+    no sea más ancha que el gráfico (así no se mete bajo el gráfico vecino). La posición vertical
+    exacta también se fija en guardar(), cuando ya se sabe cuánto ocupa el rótulo del eje X.
+    """
+    handles, labels = ax.get_legend_handles_labels()
+    if not handles:
+        return None
+    ax._leyenda_abajo = dict(handles=handles, labels=labels, fontsize=fontsize, kw=kw,
+                             ncol=ncol or min(len(labels), 3), ncol_fija=ncol is not None)
+    return _crear(ax)
+
+
+def _crear(ax):
+    d = ax._leyenda_abajo
+    return ax.legend(d["handles"], d["labels"], loc="upper center", bbox_to_anchor=(0.5, -0.12),
+                     ncol=d["ncol"], fontsize=d["fontsize"], frameon=False, borderaxespad=0.0, **d["kw"])
+
+
+def _ajustar_columnas(fig, ejes) -> None:
+    """Baja el número de columnas de cada leyenda hasta que quepa en el ancho de su gráfico."""
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+    for a in ejes:
+        d = a._leyenda_abajo
+        while not d["ncol_fija"] and d["ncol"] > 1 and a.get_legend().get_window_extent(r).width > a.bbox.width:
+            d["ncol"] -= 1
+            _crear(a)
+            fig.canvas.draw()
+
+
+def _ubicar_leyendas(fig) -> None:
+    """Pone cada leyenda de leyenda() justo bajo el rótulo del eje X y deja espacio para ella.
+
+    Se usa el motor de diagramación "constrained" de matplotlib porque, a diferencia de
+    tight_layout, reserva espacio para las leyendas que quedan fuera de los ejes: así la leyenda de
+    un gráfico de arriba no puede caer sobre el gráfico de abajo. Se itera porque al mover los ejes
+    cambia la posición del rótulo del eje X; tres pasadas bastan para que se estabilice.
+    """
+    ejes = [a for a in fig.axes if getattr(a, "_leyenda_abajo", False) and a.get_legend()]
+    if not ejes:
+        return
+    fig.set_layout_engine("constrained")
+    with warnings.catch_warnings():
+        # Mientras una leyenda sea más ancha que su gráfico el motor no puede diagramar y avisa;
+        # es transitorio: _ajustar_columnas la angosta y el ciclo de abajo verifica el resultado.
+        warnings.simplefilter("ignore", UserWarning)
+        _ajustar_columnas(fig, ejes)
+    # Si la figura es demasiado baja para sus leyendas, el motor no logra separarlas y una leyenda
+    # podría quedar sobre otro gráfico. En vez de aceptar eso, se agranda la figura hacia abajo
+    # (máximo 6 veces, +15 % de alto cada vez) hasta que ninguna leyenda invada otro gráfico.
+    for _ in range(6):
+        with warnings.catch_warnings(record=True) as avisos:
+            warnings.simplefilter("always", UserWarning)
+            _anclar(fig, ejes)
+        # "axes sizes collapsed": el motor no pudo hacer espacio; también cuenta como falla.
+        colapso = any("collapsed" in str(w.message) for w in avisos)
+        if not colapso and not _invaden(fig, ejes):
+            return
+        w, h = fig.get_size_inches()
+        fig.set_size_inches(w, h * 1.15)
+    raise RuntimeError("No se pudo ubicar las leyendas sin tapar otro gráfico: agranda la figura")
+
+
+def _anclar(fig, ejes) -> None:
+    for _ in range(3):
+        fig.canvas.draw()
+        r = fig.canvas.get_renderer()
+        for a in ejes:
+            caja = a.xaxis.get_tightbbox(r)
+            y_disp = (caja.y0 if caja is not None else a.bbox.y0) - _PAD_PT * fig.dpi / 72.0
+            y_ax = a.transAxes.inverted().transform((0.0, y_disp))[1]
+            a.get_legend().set_bbox_to_anchor((0.5, y_ax), transform=a.transAxes)
+    fig.canvas.draw()
+
+
+def _invaden(fig, ejes) -> bool:
+    """True si alguna leyenda se cruza con otro gráfico o se sale de la figura."""
+    r = fig.canvas.get_renderer()
+    for a in ejes:
+        caja = a.get_legend().get_window_extent(r)
+        if caja.y0 < 0:
+            return True
+        if any(caja.overlaps(o.bbox) for o in fig.axes if o is not a and o.get_visible()):
+            return True
+    return False
+
+
 def guardar(fig, ruta: Path, dpi: int = 200) -> Path:
     """Guarda fig como PDF vectorial (mismo nombre, extensión .pdf) y como PNG en ruta.
 
@@ -26,6 +125,7 @@ def guardar(fig, ruta: Path, dpi: int = 200) -> Path:
     al lado, en la misma carpeta. bbox_inches="tight" recorta el margen blanco sobrante.
     """
     ruta = Path(ruta)
+    _ubicar_leyendas(fig)
     fig.savefig(ruta.with_suffix(".pdf"), bbox_inches="tight")
     fig.savefig(ruta.with_suffix(".png"), dpi=dpi, bbox_inches="tight")
     return ruta.with_suffix(".png")

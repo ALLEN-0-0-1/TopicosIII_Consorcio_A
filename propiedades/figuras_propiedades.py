@@ -24,7 +24,7 @@ import numpy as np  # noqa: E402
 from parametros import dato  # noqa: E402
 from propiedades import sal_solar as S  # noqa: E402
 from propiedades import sal_solar_fuentes as SF  # noqa: E402
-from salidas.figuras import guardar  # noqa: E402
+from salidas.figuras import guardar, leyenda  # noqa: E402
 
 K0 = 273.15
 ZAV = "Zavoico (2001), adoptada"
@@ -86,10 +86,10 @@ def generar(carpeta: Path) -> list[Path]:
         ax.grid(color="#e3e3e3", lw=0.8)
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
-        ax.legend(fontsize=7, frameon=False)
+        leyenda(ax, fontsize=7)
     fig.suptitle("Sal solar 60/40: cada correlación solo en el rango que define su fuente\n"
                  "(gris: rango de uso 290-565 °C; rayado: 290-300 °C, sin modelo adoptado; tanque frío fijado en 300 °C)", fontsize=10.5)
-    fig.tight_layout()
+    # La diagramación (constrained, con espacio para las leyendas) la hace guardar().
     ruta = carpeta / "h1_T1_1_sal_solar.png"
     guardar(fig, ruta, dpi=200)
     plt.close(fig)
