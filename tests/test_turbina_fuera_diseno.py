@@ -166,3 +166,18 @@ def test_robustez_C8(ref):
     for m in (0.4, 0.7, 1.05):
         F.resolver_fuera_diseno(ref, m, "deslizante")
     assert time.perf_counter() - t < 20.0
+
+
+def test_figuras_un_panel_para_el_cuerpo(tmp_path):
+    """generar() entrega las figuras de dos paneles (anexo) y las de un panel (cuerpo), cada una en PNG y PDF.
+
+    Por qué: el cuerpo del informe tiene 6 páginas; las figuras de un panel caben a media columna
+    con letra legible, y las completas no pueden desaparecer porque el anexo las usa.
+    """
+    from ciclo import figuras_turbina as FT
+    rutas = FT.generar(tmp_path)
+    nombres = {r.name for r in rutas}
+    assert {"h1_T1_4a_tragado.png", "h1_T1_4b_perdida_escape.png",
+            "h1_T1_4a_tragado_cuerpo.png", "h1_T1_4b_perdida_escape_cuerpo.png"} == nombres
+    for r in rutas:
+        assert r.exists() and r.with_suffix(".pdf").exists()

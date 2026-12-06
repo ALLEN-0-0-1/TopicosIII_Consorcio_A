@@ -13,6 +13,9 @@ h1_T1_4b_perdida_escape.png
     Izquierda: curva de pérdida de escape (SCC escalada) en función del flujo volumétrico de escape,
     con los puntos de operación 40-105 % y la banda permitida 35-115 %.
     Derecha: comparación de las dos configuraciones BP y la incertidumbre de la curva de referencia.
+h1_T1_4a_tragado_cuerpo.png, h1_T1_4b_perdida_escape_cuerpo.png
+    Solo el panel izquierdo de cada una, a tamaño de media columna, para el cuerpo del informe
+    (límite de 6 páginas). Las figuras de dos paneles quedan para el Anexo B.
 """
 from __future__ import annotations
 
@@ -55,9 +58,20 @@ def barrido(ref, modo="deslizante"):
     return [F.resolver_fuera_diseno(ref, m, modo) for m in CARGAS]
 
 
-def figura_tragado(ref, puntos, ruta: Path):
+# Tamaño de las versiones de un panel para el cuerpo del informe: a media columna (0,49 del ancho de
+# línea, ~8 cm) la letra queda a ~55 % si se reduce una figura de 11,5 in; con 5,2 in queda a ~60 %
+# de 9-10 pt, legible. Las versiones de dos paneles se mantienen para el anexo.
+TAMANO_UN_PANEL = (5.2, 4.6)
+
+
+def figura_tragado(ref, puntos, ruta: Path, solo_elipse: bool = False):
+    """Figura T1.4a. solo_elipse=True dibuja solo el panel izquierdo (versión para el cuerpo)."""
     d = ref.diseno
-    fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.6))
+    if solo_elipse:
+        fig, ax0 = plt.subplots(figsize=TAMANO_UN_PANEL)
+        ax = [ax0]
+    else:
+        fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.6))
     r = np.linspace(0, 1, 300)
     ax[0].plot(r, np.sqrt(1 - r**2), color="#9c9c9c", lw=1.5, zorder=1)
     ax[0].text(0.05, 0.86, "φ = √(1 − r²)", color=GRIS_TXT, fontsize=9)
@@ -73,7 +87,7 @@ def figura_tragado(ref, puntos, ruta: Path):
             ax[0].plot(rr, ff, "o", ms=5, color=col, mec="white", mew=1.0, zorder=3,
                        label=nombre if i == 0 else None)
     e7 = [pt.p["cond"] / pt.estados["E7"].p for pt in puntos]
-    ax[0].annotate("última rueda: 40 % → 105 %", xy=(e7[0], np.sqrt(1 - e7[0] ** 2)), xytext=(0.45, 0.55),
+    ax[0].annotate("última rueda: 40 % → 105 %", xy=(e7[0], np.sqrt(1 - e7[0] ** 2)), xytext=(0.30, 0.45),
                    fontsize=8.5, color=GRIS_TXT, arrowprops=dict(arrowstyle="->", color=GRIS_TXT, lw=0.8))
     ax[0].set_xlabel("Razón de presiones del grupo  r = p_salida / p_entrada")
     ax[0].set_ylabel("Caudal volumétrico de entrada normalizado\nφ = ṁ·v_in / (K·√(p_in·v_in))")
@@ -82,6 +96,11 @@ def figura_tragado(ref, puntos, ruta: Path):
     ax[0].set_ylim(0, 1.05)
     leyenda(ax[0])
     _estilo(ax[0])
+    if solo_elipse:
+        fig.tight_layout()
+        guardar(fig, ruta, dpi=200)
+        plt.close(fig)
+        return
 
     x = [pt.m_vivo / d.m_vivo * 100 for pt in puntos]
     for nombre, (grupos, col) in FAMILIAS.items():
@@ -100,11 +119,16 @@ def figura_tragado(ref, puntos, ruta: Path):
     plt.close(fig)
 
 
-def figura_escape(ref, puntos, ruta: Path, refs_opciones: dict):
+def figura_escape(ref, puntos, ruta: Path, refs_opciones: dict | None = None):
+    """Figura T1.4b. Sin refs_opciones dibuja solo el panel izquierdo (versión para el cuerpo)."""
     d = ref.diseno
     lo = dato("unidad", "restricciones", "flujo_vol_escape_min_frac")
     hi = dato("unidad", "restricciones", "flujo_vol_escape_max_frac")
-    fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.6))
+    if refs_opciones is None:
+        fig, ax0 = plt.subplots(figsize=TAMANO_UN_PANEL)
+        ax = [ax0]
+    else:
+        fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.6))
     f = np.linspace(0.30, 1.20, 300)
     esc = ref.par.escape
     ax[0].plot(f * 100, [esc.perdida(x * d.V_an) / 1e3 for x in f], color=C1, lw=2, label="curva SCC escalada")
@@ -127,6 +151,11 @@ def figura_escape(ref, puntos, ruta: Path, refs_opciones: dict):
     ax[0].set_title(f"Configuración en uso: {esc.n_flujos} flujos, álabe {esc.largo_alabe:.2f} m, "
                     f"V_an diseño {d.V_an:.0f} m/s".replace(".", ","), fontsize=10)
     leyenda(ax[0])
+    if refs_opciones is None:
+        fig.tight_layout()
+        guardar(fig, ruta, dpi=200)
+        plt.close(fig)
+        return
 
     cols = [C1, C2]
     for (nombre, r_op), col in zip(refs_opciones.items(), cols):
@@ -154,7 +183,11 @@ def generar(carpeta: Path) -> list[Path]:
     a, b = carpeta / "h1_T1_4a_tragado.png", carpeta / "h1_T1_4b_perdida_escape.png"
     figura_tragado(ref, puntos, a)
     figura_escape(ref, puntos, b, refs)
-    return [a, b]
+    # Versiones de un panel para el cuerpo del informe (las de dos paneles van al Anexo B)
+    ac, bc = carpeta / "h1_T1_4a_tragado_cuerpo.png", carpeta / "h1_T1_4b_perdida_escape_cuerpo.png"
+    figura_tragado(ref, puntos, ac, solo_elipse=True)
+    figura_escape(ref, puntos, bc)
+    return [a, b, ac, bc]
 
 
 if __name__ == "__main__":
