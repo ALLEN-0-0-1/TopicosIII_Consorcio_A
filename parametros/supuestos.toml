@@ -122,3 +122,15 @@ dT_IHX_K = { valor = 5.0, fuente = "Acercamiento mínimo del intercambiador inte
 acercamiento_cond_K = { valor = 5.0, fuente = "Diferencia entre la condensación y la temperatura máxima del sumidero (Tabla 2): T_cond = 200 + 5 °C (criterio propio, a revisar en el Hito 2)", tarea = "T1.1e" }
 T_ev_barrido_bajo_C = { valor = 80.0, fuente = "Caso de barrido de la etapa superior (fuente tibia). No es dato de diseño", tarea = "T1.1e" }
 T_ev_barrido_alto_C = { valor = 120.0, fuente = "Caso de barrido de la etapa superior (fuente más caliente). No es dato de diseño. Pendiente: agregar otra T_cond, p. ej. 180 °C", tarea = "T1.1e" }
+
+[generador_vapor_sal]
+T_tanque_caliente_C = { valor = 565.0, fuente = "Tanque caliente en el máximo del rango de uso de la sal solar (Tabla 2, 290-565 °C), alcanzable con calentamiento resistivo. Es la misma T de sal caliente de Solar Two (565 °C; Moore et al. 2010, SAND2010-6978, doi:10.2172/1008140)", tarea = "T2.1" }
+dT_min_K = { valor = 10.0, fuente = "Diferencia mínima sal-agua en cualquier punto del generador de vapor (pinch). Valor propio CONSERVADOR: el óptimo termoeconómico de generadores de vapor de sal está cerca de 3 K (González-Gómez et al. 2017, Energy Convers. Manag. 146, 228-243, doi:10.1016/j.enconman.2017.05.027), pero un pinch tan bajo exige mucha área y es sensible a la operación a carga parcial. Se reporta sensibilidad con 5 y 15 K; se optimiza en el Hito 3 (ΔT_mín óptimo, 3.2)", tarea = "T2.1" }
+dp_sobrecalentador_frac = { valor = 0.05, fuente = "Caída de presión del sobrecalentador del generador de vapor nuevo como fracción de la presión de salida: el domo (evaporador) hierve a p_caldera·(1 + 0,05). Valor propio de diseño (en calderas a carbón es ~10 %, pero el sobrecalentador de sal es más corto). Sube T_sat del evaporador ~3 K: desfavorable para el pinch, por eso se declara", tarea = "T2.1" }
+
+[almacen_bajo]
+T_precal_CAP3_C = { valor = 195.0, fuente = "Configuración adoptada C8: el almacén bajo de agua presurizada (110-200 °C, cargado por la bomba de calor) precalienta el agua de alimentación entre la BAA y el CAP3 hasta 195 °C (200 °C del almacén menos 5 K de acercamiento). Reemplaza parte de la extracción E3", tarea = "T2.1" }
+extracciones_desplazadas = { valor = "E4,E5", fuente = "Configuración adoptada C8: en descarga se cierran E5 (CBP5) y E4 (vapor al desaireador); el almacén bajo calienta el condensado lo justo para cerrar el balance del DA. Las posiciones no se mueven (Sección 3). La turbina de la BAA sigue tomando vapor del cruce", tarea = "T2.1" }
+
+[descarga]
+caudal_admision_frac = { valor = 0.875, fuente = "Punto de descarga de diseño (configuración C9): 87,5 % del caudal de admisión de diseño, límite fijado por el salto del agua de mar (8 K) con el almacén bajo operando. Estimado antes con p4_vapor_vivo.py; T2.1 lo verifica con el solver completo (ΔT_mar = 7,90 K a 13,5 °C)", tarea = "T2.1" }

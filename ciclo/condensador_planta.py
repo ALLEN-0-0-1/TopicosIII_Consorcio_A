@@ -66,14 +66,18 @@ class PuntoPlanta:
 
 
 def resolver_con_mar(ref: F.Referencia, cond: CondensadorMar, m_frac: float, T_mar: float,
-                     modo: str = "deslizante", tol: float = 1e-7, max_iter: int = 60) -> PuntoPlanta:
-    """Punto de operación con el condensador acoplado (punto fijo en p_cond)."""
+                     modo: str = "deslizante", tol: float = 1e-7, max_iter: int = 60,
+                     op: F.OperacionTren | None = None) -> PuntoPlanta:
+    """Punto de operación con el condensador acoplado (punto fijo en p_cond).
+
+    op: operación del tren de regeneración (T2.1); None = tren completo de T1.4.
+    """
     p = ref.diseno.p["cond"]
     for it in range(1, max_iter + 1):
-        pt = F.resolver_fuera_diseno(ref, m_frac, modo, p_cond=p)
+        pt = F.resolver_fuera_diseno(ref, m_frac, modo, p_cond=p, op=op)
         pc = C.presion_condensacion(pt.Q_cond, cond.m_cw, T_mar, cond.UA, S=cond.S)
         if abs(pc.p / p - 1.0) < tol:
-            pt = F.resolver_fuera_diseno(ref, m_frac, modo, p_cond=pc.p)
+            pt = F.resolver_fuera_diseno(ref, m_frac, modo, p_cond=pc.p, op=op)
             av = list(pt.avisos)
             if pc.diag.dT > dato("unidad", "restricciones", "dT_agua_mar_max_K") + 1e-6:
                 av.append(f"Salto del agua de mar {pc.diag.dT:.2f} K > 8 K")

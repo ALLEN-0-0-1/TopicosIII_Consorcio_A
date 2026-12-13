@@ -124,6 +124,14 @@ def t17_memoria_calculo(carpeta: Path) -> list[Path]:
     return memoria_hito1.generar(carpeta / "memoria")
 
 
+# --- Hito 2 ------------------------------------------------------------------
+@figura(2)
+def t21_tension_central(carpeta: Path) -> list[Path]:
+    """T2.1: alternativas frente a la tensión central (pinch del generador de vapor y restricciones)."""
+    from ciclo import figuras_tension
+    return figuras_tension.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])

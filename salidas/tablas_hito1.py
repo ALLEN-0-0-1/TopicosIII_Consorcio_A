@@ -198,6 +198,9 @@ TITULOS_SUPUESTOS = {
     "sal_solar": "Sal solar: modelo adoptado (C5)",
     "sal_solar_fuentes": "Sal solar: rango de validez de las fuentes de contraste (C5)",
     "bomba_calor_C6": "Fluido de la bomba de calor: criterios del barrido (C6)",
+    "generador_vapor_sal": "Generador de vapor sal-agua de descarga (T2.1)",
+    "almacen_bajo": "Almacén bajo de agua presurizada en descarga (T2.1)",
+    "descarga": "Punto de descarga de diseño (T2.1)",
 }
 
 # Unidad deducida del sufijo de la clave (convención del archivo: la unidad va al final del nombre).
