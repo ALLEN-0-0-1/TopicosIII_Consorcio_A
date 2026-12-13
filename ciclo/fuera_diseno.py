@@ -382,7 +382,8 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
 
     estados = {"adm": e_adm, "E1": e_E1, "crh": e_crh, "rh": e_rh, "E3": e_E3, "escape_MP": e_escMP,
                "E4": e_E4, "E5": e_E5, "E6": e_E6, "E7": e_E7, "ELEP": e_ELEP, "escape_BP": e_esc,
-               "agua_alimentacion": a1_out, "pozo": e_pozo, "escape_TBAA": e_TBAA}
+               "agua_alimentacion": a1_out, "pozo": e_pozo, "escape_TBAA": e_TBAA,
+               "salida_BAA": e_BAA}
     return Punto(modo=modo, m_vivo=m_vivo, p=dict(p), p_caldera=p_caldera, estados=estados,
                  m_grupo={g: v * m_vivo for g, v in mg.items()}, eta_grupo=eta, dhs_grupo=dhs, y=y,
                  y_TBAA=y_TBAA, W_turbina=w_t * m_vivo, P_bruta=cfg.eta_gen * w_t * m_vivo,

@@ -201,6 +201,10 @@ TITULOS_SUPUESTOS = {
     "generador_vapor_sal": "Generador de vapor sal-agua de descarga (T2.1)",
     "almacen_bajo": "Almacén bajo de agua presurizada en descarga (T2.1)",
     "descarga": "Punto de descarga de diseño (T2.1)",
+    "bomba_calor": "Bomba de calor de carga en cascada (T2.2)",
+    "almacen_sal": "Tanques de sal (T2.2)",
+    "bombas_sal": "Bombas de sal (T2.2)",
+    "bomba_mar_BC": "Bomba de agua de mar del evaporador de la bomba de calor (T2.2)",
 }
 
 # Unidad deducida del sufijo de la clave (convención del archivo: la unidad va al final del nombre).

@@ -134,3 +134,27 @@ extracciones_desplazadas = { valor = "E4,E5", fuente = "Configuración adoptada 
 
 [descarga]
 caudal_admision_frac = { valor = 0.875, fuente = "Punto de descarga de diseño (configuración C9): 87,5 % del caudal de admisión de diseño, límite fijado por el salto del agua de mar (8 K) con el almacén bajo operando. Estimado antes con p4_vapor_vivo.py; T2.1 lo verifica con el solver completo (ΔT_mar = 7,90 K a 13,5 °C)", tarea = "T2.1" }
+
+[bomba_calor]
+fluido_bajo = { valor = "Ammonia", fuente = "Configuración C10: etapa baja con amoníaco (R717): refrigerante natural, GWP 0, ODP 0, COP alto entre 4 y ~80 °C; costo: toxicidad (B2L), exige sala de máquinas según norma", tarea = "T2.2" }
+fluido_alto = { valor = "Water", fuente = "Configuración C10: etapa alta con agua (R718), no inflamable ni tóxica, T_crit 374 °C (condensa a 205 °C con margen). Costo: bajo VHC, compresor grande y multietapa", tarea = "T2.2" }
+dT_mar_K = { valor = 5.0, fuente = "Configuración C6: enfriamiento del agua de mar en el evaporador, 5 K (bajo el límite de 8 K, que se aplica también al enfriamiento por supuesto propio). Se optimiza contra bombeo en T2.2a", tarea = "T2.2" }
+aprox_evaporador_K = { valor = 4.5, fuente = "Acercamiento entre la salida del mar y la evaporación del amoníaco: el amoníaco evapora a 8,5 - 4,5 = 4 °C (valor usado en p3_cascada.py; típico 3-5 K en evaporadores inundados). Criterio propio", tarea = "T2.2" }
+dT_cascada_K = { valor = 5.0, fuente = "Diferencia entre la condensación de la etapa baja y la evaporación de la alta en el intercambiador de cascada, 5 K (criterio propio; típico 3-7 K)", tarea = "T2.2" }
+aprox_subenfriamiento_K = { valor = 5.0, fuente = "El condensado de la etapa alta se subenfría hasta la T fría del almacén + 5 K (contracorriente con el agua del almacén). Criterio propio", tarea = "T2.2" }
+
+[almacen_sal]
+D_max_tanque_m = { valor = 40.0, fuente = "Diámetro máximo de un tanque de sal: los mayores tanques comerciales de centrales de torre tienen ~40 m de diámetro (orden de magnitud, POR VERIFICAR con una fuente de diseño de tanques CSP). Fija el número de tanques", tarea = "T2.2" }
+H_sal_m = { valor = 12.0, fuente = "Altura útil de sal en el tanque, ~12 m (orden de magnitud de tanques CSP comerciales; limitada por la carga sobre el fondo y la fundación). POR VERIFICAR", tarea = "T2.2" }
+q_perdida_565_W_m2 = { valor = 176.3, fuente = "Pérdida térmica media medida del tanque caliente de Solar Two a 565 °C, 176,3 W/m² (citada por Zhang et al. 2019, Energies 12(10) 1943, doi:10.3390/en12101943). Se escala linealmente con (T_sal - T_amb) para el tanque frío y el almacén bajo", tarea = "T2.2" }
+T_amb_referencia_C = { valor = 25.0, fuente = "Temperatura ambiente de referencia para escalar la pérdida de Solar Two (desierto de Mojave, orden de magnitud). Con 13,5 °C en Coronel la pérdida sube ~2 %: despreciable frente a la incertidumbre de la medición", tarea = "T2.2" }
+horas_por_ciclo_h = { valor = 24.0, fuente = "Las pérdidas de los tanques son continuas; se cargan a cada ciclo como 24 h de pérdidas (un ciclo por día, coherente con ≥ 300 ciclos al año de la Tabla 2). Se repone con las resistencias (99 %)", tarea = "T2.2" }
+
+[bombas_sal]
+altura_m = { valor = 20.0, fuente = "Altura de elevación de la sal desde el fondo del tanque hasta la entrada del generador de vapor o de las resistencias (bombas verticales de eje largo sobre el tanque, como en Solar Two). Orden de magnitud, criterio propio", tarea = "T2.2" }
+dp_equipo_kPa = { valor = 300.0, fuente = "Caída de presión del lado sal en el generador de vapor y en el banco de resistencias, ~3 bar (orden de magnitud, criterio propio)", tarea = "T2.2" }
+eta = { valor = 0.75, fuente = "Rendimiento conjunto bomba-motor de las bombas de sal (criterio propio, 70-80 %)", tarea = "T2.2" }
+
+[bomba_mar_BC]
+altura_m = { valor = 15.0, fuente = "Altura total de la bomba de agua de mar del evaporador nuevo de la bomba de calor (captación existente + pérdidas en el evaporador), orden de magnitud, criterio propio", tarea = "T2.2" }
+eta = { valor = 0.80, fuente = "Rendimiento bomba-motor de agua de mar (criterio propio)", tarea = "T2.2" }

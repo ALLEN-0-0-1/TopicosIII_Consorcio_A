@@ -132,6 +132,13 @@ def t21_tension_central(carpeta: Path) -> list[Path]:
     return figuras_tension.generar(carpeta / "figuras", carpeta / "tablas")
 
 
+@figura(2)
+def t22_sistema_carga(carpeta: Path) -> list[Path]:
+    """T2.2: reparto bomba de calor / resistencias, COP vs Carnot y Lorenz, η_RT y su cascada."""
+    from ciclo import figuras_rt
+    return figuras_rt.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
