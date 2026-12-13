@@ -17,9 +17,9 @@ generador de vapor (almacenamiento/generador_vapor.py). Por eso la tensión se m
 
 Punto de partida: la configuración de descarga adoptada
 --------------------------------------------------------
-- Admisión al 87,5 % del caudal de diseño, presión deslizante (C9; [descarga] en supuestos.toml).
-- Almacén bajo (C8): E4 y E5 cerradas; el almacén calienta el condensado para el DA y precalienta el
-  agua de alimentación hasta 195 °C antes del CAP3.
+- Admisión al 100 % del caudal de diseño, presión deslizante ([descarga] en supuestos.toml).
+- Almacén bajo cargado por la bomba de calor (reparto de T2.2): precalienta el agua de alimentación
+  hasta 195 °C antes del CAP3; las extracciones quedan conectadas ([almacen_bajo]).
 - Tanque caliente 565 °C, tanque frío 300 °C, ΔT_mín sal-agua 10 K ([generador_vapor_sal]).
 
 Alternativas evaluadas (cada una ajusta UNA palanca hasta cerrar el pinch con ΔT_mín)
@@ -30,12 +30,12 @@ P   Bajar la presión de admisión. En una turbina existente la presión NO es l
 TV  Bajar solo la temperatura de vapor vivo (recalentado a 538 °C).
 TT  Bajar ambas temperaturas por igual (vapor vivo = recalentado).
 X1  Desconectar la extracción E1 (CAP1 fuera de servicio): el agua de alimentación llega más fría
-    al economizador, que se lleva más calor, y el pinch se abre. El caudal se baja lo necesario
-    para no pasar el límite del mar (el vapor que no se extrae sigue hasta el condensador).
+    al economizador, que se lleva más calor, y el pinch se abre. Si con eso no basta, o si se pasa
+    el límite del mar (el vapor que no se extrae sigue hasta el condensador), se baja el caudal.
 S   Pagar con inventario: subir la temperatura del tanque frío lo necesario (más sal por MWh).
 
 La restricción "extracciones en posiciones fijas" la cumplen todas: ninguna mueve una extracción,
-solo se cierran (X1 y la configuración C8).
+solo se cierran (X1).
 
 Convenciones: SI estricto. Los valores se presentan en °C, MW y % solo en las tablas.
 """
@@ -66,13 +66,14 @@ def mares() -> dict[str, float]:
     return {k: dato("unidad", "agua_mar", k) + K0 for k in ("T_min_C", "T_media_C", "T_max_C")}
 
 
-def apagadas_C8() -> frozenset:
-    return frozenset(s.strip() for s in supuesto_texto("almacen_bajo", "extracciones_desplazadas").split(","))
+def apagadas_almacen() -> frozenset:
+    texto = supuesto_texto("almacen_bajo", "extracciones_desplazadas")
+    return frozenset(s.strip() for s in texto.split(",") if s.strip())
 
 
 def operacion(extra: frozenset = frozenset()) -> F.OperacionTren:
-    """Tren de descarga con el almacén bajo (C8) más las extracciones extra que se cierren."""
-    return F.OperacionTren(apagadas_C8() | frozenset(extra),
+    """Tren de descarga con el almacén bajo ([almacen_bajo]) más las extracciones extra que se cierren."""
+    return F.OperacionTren(apagadas_almacen() | frozenset(extra),
                            supuesto("almacen_bajo", "T_precal_CAP3_C") + K0)
 
 
@@ -169,14 +170,18 @@ def _biseccion(f, lo: float, hi: float, tol: float) -> float:
     return 0.5 * (lo + hi)
 
 
-def caudal_max_mar(ref, cond, T_vivo, T_rh, extra=frozenset(), lo=0.80, hi=1.0) -> float:
-    """Mayor caudal con ΔT del mar ≤ 8 K en el peor mar (el salto crece con la carga)."""
+def caudal_max_mar(ref, cond, T_vivo, T_rh, extra=frozenset(), lo=0.80, hi=None) -> float:
+    """Mayor caudal con ΔT del mar ≤ 8 K en el peor mar (el salto crece con la carga).
+    Si en el máximo de la turbina (105 %) el mar todavía cumple, devuelve ese máximo."""
+    hi = _r("flujo_admision_max_frac") if hi is None else hi
     r = F.con_temperaturas(ref, T_vivo, T_rh)
     op = operacion(extra)
 
     def f(m):
         return _r("dT_agua_mar_max_K") - max(CP.resolver_con_mar(r, cond, m, T, op=op).dT_mar
                                              for T in mares().values())
+    if f(hi) >= 0:
+        return hi
     return _biseccion(f, lo, hi, TOL_BISECCION_FRAC)
 
 
@@ -199,6 +204,9 @@ def alternativas(ref: F.Referencia, cond: CP.CondensadorMar, dT_min: float | Non
 
     E1 = frozenset({"E1"})
     m_X1 = min(m0, caudal_max_mar(ref, cond, T0, Trh0, E1))
+    if _pinch(ref, cond, m_X1, T0, Trh0, E1) < dT:
+        # Cerrar E1 no alcanza solo: además se baja el caudal hasta que el pinch cierre
+        m_X1 = _biseccion(lambda m: _pinch(ref, cond, m, T0, Trh0, E1) - dT, 0.80, m_X1, TOL_BISECCION_FRAC)
     out.append(Alternativa("X1", "Desconectar E1 (CAP1 fuera)", "desconectar extracciones",
                            m_X1, T0, Trh0, E1))
 
@@ -249,7 +257,7 @@ def guardar_tabla(evals: list[Evaluacion], carpeta: Path) -> list[Path]:
     from salidas.tablas import escribir_ambas
     nota = ("Márgenes: positivo = cumple; peor caso entre mar a 11, 13,5 y 16,5 °C con el mismo caudal. "
             "Potencia, η y humedad con mar a 13,5 °C. η neto ciclo = potencia neta / calor de la sal al vapor. "
-            "Pinch exigido: ΔT_mín sal-agua = 10 K. Almacén bajo (C8) operando en todas.")
+            "Pinch exigido: ΔT_mín sal-agua = 10 K. Almacén bajo (precalentamiento antes del CAP3) operando en todas.")
     return escribir_ambas(carpeta, "h2_T2_1_alternativas", [fila(e) for e in evals], COLUMNAS,
                           "Alternativas frente a la tensión central (T2.1)", nota, ancho=True)
 

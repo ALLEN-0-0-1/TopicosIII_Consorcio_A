@@ -149,10 +149,10 @@ def figura_alternativas(evals: list[TC.Evaluacion], carpeta: Path) -> Path:
     return ruta
 
 
-def figura_mapa(ref, cond, carpeta: Path, n: int = 7) -> Path:
+def figura_mapa(ref, cond, carpeta: Path, n: int = 9) -> Path:
     m0 = TC.supuesto("descarga", "caudal_admision_frac")
-    Tv = np.linspace(480.0, 538.0, n)
-    Tr = np.linspace(480.0, 538.0, n)
+    Tv = np.linspace(420.0, 538.0, n)
+    Tr = np.linspace(440.0, 538.0, n)
     pinch = np.zeros((n, n))
     hum = np.zeros((n, n))
     for i, tr in enumerate(Tr):
@@ -161,9 +161,9 @@ def figura_mapa(ref, cond, carpeta: Path, n: int = 7) -> Path:
             pinch[i, j] = e.gv.dT_minimo
             hum[i, j] = e.t.humedad_escape * 100
     fig, ax = plt.subplots(1, 1, figsize=(6.4, 5.0))
-    cs = ax.contour(Tv, Tr, pinch, levels=np.arange(8, 17, 1), colors=COL_SAL, linewidths=1.2)
+    cs = ax.contour(Tv, Tr, pinch, levels=np.arange(4, 21, 2), colors=COL_SAL, linewidths=1.2)
     ax.clabel(cs, fmt=lambda v: f"{v:.0f} K", fontsize=8)
-    ch = ax.contour(Tv, Tr, hum, levels=np.arange(7.5, 10.6, 0.5), colors="#1f5fa8", linewidths=1.0,
+    ch = ax.contour(Tv, Tr, hum, levels=np.arange(8.0, 12.1, 0.5), colors="#1f5fa8", linewidths=1.0,
                     linestyles="--")
     ax.clabel(ch, fmt=lambda v: f"{v:.1f} %".replace(".", ","), fontsize=8)
     ax.contourf(Tv, Tr, pinch, levels=[pinch.min() - 1, GV.dT_min()], colors=["#f4c7cd"], alpha=0.6)

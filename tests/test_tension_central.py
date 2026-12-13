@@ -56,7 +56,7 @@ def test_balance_global_con_extracciones_cerradas(base, extra):
     ref, _ = base
     pt = F.resolver_fuera_diseno(ref, 0.85, op=TC.operacion(extra))
     assert abs(pt.error_balance) < 1e-8
-    for k in TC.apagadas_C8() | extra:
+    for k in TC.apagadas_almacen() | extra:
         assert pt.y[k] == 0.0
     assert pt.Q_externo > 0
 
@@ -149,7 +149,11 @@ def test_un_punto_es_rapido(base):
     assert time.time() - t0 < 20.0
 
 
-def test_humedad_no_es_la_restriccion_que_manda(evals):
-    """Hallazgo de T2.1: con 538/538 o algo menos, la humedad queda lejos del 12 %."""
+def test_humedad_la_controla_el_recalentado(evals):
+    """Hallazgo de T2.1: con el recalentado a 538 °C la humedad queda lejos del 12 % aunque baje el
+    vapor vivo (TV); solo al bajar también el recalentado (TT) se acerca al límite."""
     lim = dato("unidad", "restricciones", "humedad_escape_max")
-    assert max(e.t.humedad_escape for e in evals) < lim - 0.02
+    con_rh_538 = [e for e in evals if abs(e.alt.T_rh - 538 - K0) < 1e-6]
+    assert max(e.t.humedad_escape for e in con_rh_538) < lim - 0.02
+    tt = next(e for e in evals if e.alt.clave == "TT")
+    assert tt.t.humedad_escape > max(e.t.humedad_escape for e in con_rh_538)

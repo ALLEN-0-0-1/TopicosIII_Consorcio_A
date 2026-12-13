@@ -24,9 +24,10 @@ pide bajo 200 °C (3-10 % del total): por eso mueve η_RT en décimas de punto, 
 Repartos evaluados (el almacén de sal siempre lo cargan las resistencias, C2)
 ------------------------------------------------------------------------------
 "ninguno"      sin bomba de calor ni almacén bajo: todo resistivo.
-"precal_CAP3"  la bomba carga un almacén bajo estrecho (salida BAA + 5 K -> 200 °C) que precalienta
-               el agua de alimentación antes del CAP3 hasta 195 °C. E4 y E5 siguen conectadas.
-"C8"           configuración C8: además cierra E4 y E5 (el almacén cubre CBP5 y el DA), 110 -> 200 °C.
+"precal_CAP3"  ADOPTADO: la bomba carga un almacén bajo estrecho (salida BAA + 5 K -> 200 °C) que
+               precalienta el agua de alimentación antes del CAP3 hasta 195 °C. E4 y E5 siguen conectadas.
+"C8"           configuración C8 (descartada en T2.2): además cierra E4 y E5 (el almacén cubre CBP5 y el
+               DA), ~112 -> 200 °C. Rinde menos que la resistencia por MW eléctrico de carga.
 
 Contabilidad por ciclo (supuestos en [almacen_sal], [bombas_sal], [bomba_mar_BC])
 ---------------------------------------------------------------------------------
