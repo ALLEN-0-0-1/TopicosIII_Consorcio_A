@@ -205,6 +205,7 @@ TITULOS_SUPUESTOS = {
     "almacen_sal": "Tanques de sal (T2.2)",
     "bombas_sal": "Bombas de sal (T2.2)",
     "bomba_mar_BC": "Bomba de agua de mar del evaporador de la bomba de calor (T2.2)",
+    "exergia_planta": "Análisis exergético de la batería completa (T2.4)",
 }
 
 # Unidad deducida del sufijo de la clave (convención del archivo: la unidad va al final del nombre).

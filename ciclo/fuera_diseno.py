@@ -140,6 +140,9 @@ class Punto:
     avisos: list[str] = field(default_factory=list)
     Q_externo: float = 0.0           # W, calor de la fuente externa al tren (almacén bajo, T2.1)
     op: "OperacionTren | None" = None
+    # Corrientes internas del tren (estados y caudales en kg/kg de vapor vivo) para el análisis
+    # exergético componente a componente (T2.4). No cambian ningún resultado.
+    corrientes: dict = field(default_factory=dict)
 
     @property
     def eta_ciclo(self) -> float:
@@ -237,12 +240,14 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
     # Extracciones de arriba hacia abajo con drenajes en cascada. Un calentador desconectado no
     # recibe vapor; los drenajes que le llegan pasan (con su entalpía) a la carcasa siguiente.
     y_AP: dict[str, float] = {}
+    dren_AP: dict[str, Estado] = {}   # drenaje que sale de cada carcasa
     D_AP, h_D_AP = 0.0, 0.0           # caudal de drenaje acumulado y su entalpía
     for clave, e_ext, p_car in reversed(tren_AP):
         if clave in op.apagadas:
             y_AP[clave] = 0.0
             continue
         d = _liquido(p_car, ent_AP[clave].T + cfg.DCA)
+        dren_AP[clave] = d
         y_AP[clave] = ((sal_AP[clave].h - ent_AP[clave].h) - D_AP * (h_D_AP - d.h)) / (e_ext.h - d.h)
         D_AP += y_AP[clave]
         h_D_AP = d.h
@@ -313,12 +318,14 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
             q_ext_DA = 0.0
         # Extracciones BP de arriba hacia abajo con drenajes en cascada hacia el condensador
         y_BP: dict[str, float] = {}
+        dren_BP: dict[str, Estado] = {}
         D_BP, h_D_BP = 0.0, 0.0
         for clave in ("E5", "E6", "E7"):
             if clave in op.apagadas:
                 y_BP[clave] = 0.0
                 continue
             d = _liquido(p_car_BP[clave], ent_BP[clave].T + cfg.DCA)
+            dren_BP[clave] = d
             y_BP[clave] = ((m_c * (sal_BP[clave].h - ent_BP[clave].h) - D_BP * (h_D_BP - d.h))
                            / (est_BP[clave].h - d.h))
             D_BP += y_BP[clave]
@@ -384,12 +391,20 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
                "E4": e_E4, "E5": e_E5, "E6": e_E6, "E7": e_E7, "ELEP": e_ELEP, "escape_BP": e_esc,
                "agua_alimentacion": a1_out, "pozo": e_pozo, "escape_TBAA": e_TBAA,
                "salida_BAA": e_BAA}
+    corrientes = {
+        "ent_AP": ent_AP, "sal_AP": sal_AP, "dren_AP": dren_AP, "precal": a_in,
+        "ent_BP": ent_BP, "sal_BP": sal_BP, "dren_BP": dren_BP, "c_sal_BP": c_sal_BP, "DA": e_DA,
+        "salida_BC": e_BC, "salida_CVS": agua.desde_ph(cfg.p_BC, h_cvs), "dren_CVS": d_cvs,
+        "m_c": m_c, "f_cruce": f_cruce, "f_cvs": f_cvs, "D_AP": D_AP, "D_BP": D_BP,
+        "q_ext_DA": q_ext_DA, "w_BC": w_BC, "w_BAA": w_BAA,
+    }
     return Punto(modo=modo, m_vivo=m_vivo, p=dict(p), p_caldera=p_caldera, estados=estados,
                  m_grupo={g: v * m_vivo for g, v in mg.items()}, eta_grupo=eta, dhs_grupo=dhs, y=y,
                  y_TBAA=y_TBAA, W_turbina=w_t * m_vivo, P_bruta=cfg.eta_gen * w_t * m_vivo,
                  Q_vapor=q_vap * m_vivo, Q_cond=q_cond * m_vivo, W_bombas=w_b * m_vivo,
                  error_balance=err, T_agua_alim=a1_out.T, V_escape=V_an * par.escape.area_total,
-                 V_an=V_an, EL=EL, humedad_escape=e_ELEP.humedad, Q_externo=q_ext * m_vivo, op=op)
+                 V_an=V_an, EL=EL, humedad_escape=e_ELEP.humedad, Q_externo=q_ext * m_vivo, op=op,
+                 corrientes=corrientes)
 
 
 # ---------------------------------------------------------------------------

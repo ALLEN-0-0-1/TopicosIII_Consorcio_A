@@ -158,3 +158,7 @@ eta = { valor = 0.75, fuente = "Rendimiento conjunto bomba-motor de las bombas d
 [bomba_mar_BC]
 altura_m = { valor = 15.0, fuente = "Altura total de la bomba de agua de mar del evaporador nuevo de la bomba de calor (captación existente + pérdidas en el evaporador), orden de magnitud, criterio propio", tarea = "T2.2" }
 eta = { valor = 0.80, fuente = "Rendimiento bomba-motor de agua de mar (criterio propio)", tarea = "T2.2" }
+
+[exergia_planta]
+valoracion_perdidas_tanques = { valor = "factor de Carnot medio de la sal", fuente = "La exergía del calor que pierden los tanques en 24 h se valora con la razón Δex/Δh de la sal entre los tanques (factor de Carnot a T̄ = Δh/Δs ≈ 429 °C), la misma con que las resistencias la reponen. Así el balance de la sal cierra exacto. Valorar por separado el tanque caliente (565 °C) y el frío (307 °C) cambia esa destrucción en menos de 0,1 p.p. de la carga", tarea = "T2.4" }
+base_calculo = { valor = "un ciclo, Ex_F,tot = electricidad de carga", fuente = "En una batería eléctrica a eléctrica el único combustible es la electricidad de carga; con esa base la eficiencia exergética global coincide con η_RT y y_D,k suma, junto con η_RT y las pérdidas, 100 % (Bejan, Tsatsaronis y Moran 1996, cap. 3)", tarea = "T2.4" }

@@ -24,7 +24,7 @@ from ciclo import carga as C  # noqa: E402
 from ciclo import condensador_planta as CP  # noqa: E402
 from ciclo import curvas_carga as CC  # noqa: E402
 from ciclo import fuera_diseno as F  # noqa: E402
-from parametros import dato  # noqa: E402
+from parametros import dato, supuesto  # noqa: E402
 from salidas.figuras import guardar, leyenda  # noqa: E402
 from salidas.tablas import Columna, escribir_ambas  # noqa: E402
 
@@ -141,7 +141,7 @@ def generar(carpeta: Path, carpeta_tablas: Path | None = None) -> list[Path]:
     ref = F.calibrar_diseno(cfg)
     cond = CP.calibrar_condensador(ref)
     ciclos = [C.evaluar(ref, cond, r) for r in C.REPARTOS]
-    nota = ("Admisión 87,5 % (C9), mar 13,5 °C, 8 h de descarga, tanque frío ajustado para pinch de 10 K (alternativa S). "
+    nota = (f"Admisión {supuesto('descarga', 'caudal_admision_frac') * 100:.0f} %, mar 13,5 °C, 8 h de descarga, tanque frío ajustado para pinch de 10 K (alternativa S). "
             "Pérdidas de tanques: 24 h por ciclo. COP Carnot entre las salidas de las corrientes; Lorenz con T̄ = Δh/Δs.")
     tablas = escribir_ambas(carpeta_tablas or carpeta.parent / "tablas", "h2_T2_2_repartos",
                             [fila(c) for c in ciclos], COLUMNAS, "Reparto bomba de calor / resistencias (T2.2)",

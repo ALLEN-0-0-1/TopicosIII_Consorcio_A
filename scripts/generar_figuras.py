@@ -139,6 +139,13 @@ def t22_sistema_carga(carpeta: Path) -> list[Path]:
     return figuras_rt.generar(carpeta / "figuras", carpeta / "tablas")
 
 
+@figura(2)
+def t24_exergia(carpeta: Path) -> list[Path]:
+    """T2.4: análisis exergético componente a componente y diagrama de Grassmann."""
+    from ciclo import figuras_exergia
+    return figuras_exergia.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
