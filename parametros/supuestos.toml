@@ -167,3 +167,11 @@ base_calculo = { valor = "un ciclo, Ex_F,tot = electricidad de carga", fuente = 
 eta_resistencia_UN = { valor = 1.0, fuente = "Condición inevitable de las resistencias: sin pérdida de calor al ambiente. La conversión de trabajo en calor a la temperatura de la sal es inevitable mientras se cargue con resistencias (una bomba de calor hasta 565 °C la evitaría, pero la Tabla 2 limita el sumidero de la BC a 200 °C)", tarea = "T2.5" }
 dT_min_GV_UN_K = { valor = 3.0, fuente = "Pinch inevitable del generador de vapor sal-agua: óptimo termoeconómico ~3 K (González-Gómez et al. 2017, doi:10.1016/j.enconman.2017.05.027). El tanque frío baja hasta lograrlo, sin bajar de 300 °C (mínimo adoptado en el Hito 1; las correlaciones de la sal no cubren 290-300 °C). El lado agua no cambia: lo fija la turbina existente", tarea = "T2.5" }
 eta_seco_turbina_UN = { valor = 0.92, fuente = "η isentrópico inevitable de turbinas de vapor (Wang, Yang, Morosuk y Tsatsaronis 2012, Energies 5, 1850-1863, doi:10.3390/en5061850: 0,89 real -> 0,92 inevitable). Se aplica a cada grupo BP escalando su η seco real (0,882 de diseño) a 0,92; Baumann y pérdida de escape se mantienen", tarea = "T2.5" }
+
+[mar_estacional]
+dia_maximo = { valor = 45.0, fuente = "Día del año (desde el 1 de enero) del máximo de temperatura del mar: mediados de febrero (fin del verano austral; el mínimo cae medio año después, mediados de agosto). Forma: coseno anual + segundo armónico que respeta mínimo 11, media 13,5 y máximo 16,5 °C de la Tabla 1. ESTIMACIÓN: verificar con una serie de temperatura superficial del golfo de Arauco", tarea = "T2.6" }
+
+[operacion_anual]
+barra_precios = { valor = "BOCAMINA______154", fuente = "Costo marginal real definitivo de la barra Bocamina 154 kV (CEN, Antecedentes Costo Marginal Real, 2025), promedio horario de los valores cada 15 min. Es la barra de conexión de la central", tarea = "T2.6" }
+penalizacion_carga_usd_mwh = { valor = 0.01, fuente = "Costo ficticio pequeño por MWh cargado para que el despacho no cargue en horas de precio cero sin necesidad (no cambia el resultado económico en más de 0,01 USD/MWh)", tarea = "T2.6" }
+limite_tiempo_s = { valor = 600.0, fuente = "Tiempo máximo del MILP (HiGHS) para un año horario; con brecha relativa 1e-4", tarea = "T2.6" }
