@@ -67,20 +67,33 @@ def leer_promedios(zip_bytes: bytes, barras=BARRAS) -> dict[tuple[str, int], tup
     return out
 
 
-def bajar(dia: dt.date, reintentos: int = 3) -> bytes | None:
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+      "Chrome/120.0 Safari/537.36")
+
+
+def bajar(dia: dt.date, reintentos: int = 3, detalle: bool = False) -> bytes | None:
     aammdd = dia.strftime("%y%m%d")
     for carpeta in carpetas(dia):
         url = URL.format(carpeta=carpeta, aammdd=aammdd)
         for intento in range(reintentos):
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
                 with urllib.request.urlopen(req, timeout=120) as resp:
-                    return resp.read()
+                    datos = resp.read()
+                if not datos.startswith(b"PK"):
+                    if detalle:
+                        print(f"    {url}: la respuesta no es un ZIP ({datos[:60]!r})", flush=True)
+                    break
+                return datos
             except urllib.error.HTTPError as e:
+                if detalle:
+                    print(f"    {url}: HTTP {e.code}", flush=True)
                 if e.code == 404:
                     break               # no está en esta carpeta: probar la siguiente
                 time.sleep(2 ** intento)
-            except (urllib.error.URLError, TimeoutError):
+            except (urllib.error.URLError, TimeoutError) as e:
+                if detalle:
+                    print(f"    {url}: {e}", flush=True)
                 time.sleep(2 ** intento)
     return None
 
@@ -89,7 +102,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--anio", type=int, default=2025)
     ap.add_argument("--salida", type=Path, default=None)
+    ap.add_argument("--desde", type=dt.date.fromisoformat, default=None, help="AAAA-MM-DD (por omisión 1 de enero)")
+    ap.add_argument("--hasta", type=dt.date.fromisoformat, default=None, help="AAAA-MM-DD (por omisión 31 de diciembre)")
+    ap.add_argument("--detalle", action="store_true", help="muestra cada URL probada y su error")
     args = ap.parse_args()
+    desde = args.desde or dt.date(args.anio, 1, 1)
+    hasta = args.hasta or dt.date(args.anio, 12, 31)
     salida = args.salida or RAIZ / "datos" / "crudos" / f"cmg_real_bocamina_{args.anio}.csv"
     salida.parent.mkdir(parents=True, exist_ok=True)
     hechos = set()
@@ -102,11 +120,11 @@ def main() -> None:
         w = csv.writer(f, delimiter=";")
         if nuevo:
             w.writerow(ENCABEZADO)
-        dia = dt.date(args.anio, 1, 1)
-        while dia.year == args.anio:
+        dia = desde
+        while dia <= hasta:
             fecha = dia.isoformat()
             if fecha not in hechos:
-                datos = bajar(dia)
+                datos = bajar(dia, detalle=args.detalle)
                 if datos is None:
                     faltan.append(fecha)
                     print(f"{fecha}: NO encontrado", flush=True)
