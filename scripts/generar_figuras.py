@@ -153,6 +153,13 @@ def t25_evitable(carpeta: Path) -> list[Path]:
     return figuras_exergia.generar_evitable(carpeta / "figuras", carpeta / "tablas")
 
 
+@figura(2)
+def t26_operacion_anual(carpeta: Path) -> list[Path]:
+    """T2.6: año con mar estacional y precios horarios de Bocamina; restricciones hora a hora."""
+    from ciclo import figuras_operacion
+    return figuras_operacion.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
