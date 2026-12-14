@@ -32,6 +32,15 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
+# En Windows, Python trae su propio almacén de certificados y no completa la cadena del sitio del CEN
+# (CERTIFICATE_VERIFY_FAILED). truststore hace que Python use los certificados del sistema operativo,
+# igual que el navegador, sin desactivar la verificación. Instalar con: pip install truststore
+try:
+    import truststore
+    truststore.inject_into_ssl()
+except ImportError:
+    truststore = None
+
 URL = "https://www.coordinador.cl/wp-content/uploads/{carpeta}/Antecedentes_CMG_Real_def_{aammdd}.zip"
 BARRAS = ("BOCAMINA______154", "CHARRUA_______220")
 RAIZ = Path(__file__).resolve().parents[1]
