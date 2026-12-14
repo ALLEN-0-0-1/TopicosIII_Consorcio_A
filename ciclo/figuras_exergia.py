@@ -35,6 +35,7 @@ COLOR_GRUPO = {
     "auxiliares": "#8c8c8c",
 }
 COLOR_BANDA = "#d9d9d9"
+COLOR_EVITABLE = "#c8414b"
 COLOR_SALIDA = "#2a9d8f"
 
 # Agrupación para el Grassmann: (etiqueta, grupo de color, filtro sobre los componentes).
@@ -200,3 +201,60 @@ def generar(carpeta: Path, carpeta_tablas: Path | None = None) -> list[Path]:
     tablas = escribir_ambas(carpeta_tablas or carpeta.parent / "tablas", "h2_T2_4_exergia", filas(a), COLUMNAS,
                             "Análisis exergético componente a componente (T2.4)", nota, ancho=True)
     return [figura_grassmann(a, carpeta), figura_barras(a, carpeta)] + tablas
+
+
+# ================================ T2.5: evitable / inevitable ==================================
+COLUMNAS_EV = [
+    Columna("nombre", "Equipo"),
+    Columna("condicion", "Condición inevitable"),
+    Columna("D", "Ex_D [MWh/ciclo]", 1),
+    Columna("D_UN", "Ex_D inevitable [MWh/ciclo]", 1),
+    Columna("D_AV", "Ex_D evitable [MWh/ciclo]", 1),
+    Columna("frac_AV", "Evitable [% de su Ex_D]", 1, 100.0),
+    Columna("yD_AV", "Evitable [% de la carga]", 2, 100.0),
+]
+
+
+def figura_evitable(div, a: EP.AnalisisExergetico, carpeta: Path) -> Path:
+    """Barras apiladas: destrucción inevitable y evitable de cada equipo dominante (% de la carga)."""
+    fig, axs = plt.subplots(1, 2, figsize=(10.0, 3.6), gridspec_kw={"width_ratios": [1.0, 1.0]})
+    # Las resistencias son un orden de magnitud mayores: panel propio para que GV y BP se lean.
+    for ax, sel in zip(axs, (["Resistencias"], ["Generador de vapor", "Turbina BP"])):
+        ds = [d for d in div if d.nombre in sel]
+        for i, d in enumerate(ds):
+            un, av = 100 * d.D_UN / a.E_carga, 100 * d.D_AV / a.E_carga
+            ax.barh(i, un, color="#bdbdbd", height=0.55, label="Inevitable" if i == 0 else None)
+            ax.barh(i, av, left=un, color=COLOR_EVITABLE, height=0.55,
+                    label="Evitable" if i == 0 else None)
+            ax.text(un + av + 0.02 * (un + av) + 0.01, i,
+                    f"{av:.2f} % evitable\n({d.frac_AV * 100:.1f} % de su Ex_D)".replace(".", ","),
+                    va="center", ha="left", fontsize=8, color=GRIS_TXT)
+        ax.set_yticks(range(len(ds)))
+        ax.set_yticklabels([d.nombre for d in ds], fontsize=9)
+        tot = max(100 * d.D / a.E_carga for d in ds)
+        ax.set_xlim(0, tot * 1.6)
+        ax.set_ylim(-0.6, len(ds) - 0.4)
+        ax.set_xlabel("Ex_D / Ex_F,tot [%]")
+        ax.grid(color=GRIS_GRID, lw=0.8, axis="x")
+        ax.set_axisbelow(True)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+        ax.tick_params(colors=GRIS_TXT)
+    leyenda(axs[0], ncol=2)
+    return guardar(fig, carpeta / "h2_T2_5_evitable.png")
+
+
+def generar_evitable(carpeta: Path, carpeta_tablas: Path | None = None) -> list[Path]:
+    from ciclo import exergia_evitable as EV
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ref, cond = EP.base()
+    a = EP.analizar(ref, cond)
+    div = EV.dividir(ref, cond, a)
+    M = EP.J_POR_MWH
+    filas_ev = [dict(nombre=d.nombre, condicion=d.condicion, D=d.D / M, D_UN=d.D_UN / M, D_AV=d.D_AV / M,
+                     frac_AV=d.frac_AV, yD_AV=d.D_AV / a.E_carga) for d in div]
+    nota = ("Método de Tsatsaronis y Park (2002): Ex_D^UN = Ex_P·(Ex_D/Ex_P)^UN con el equipo aislado en sus "
+            "condiciones inevitables. Un ciclo a 100 % de admisión, mar 13,5 °C.")
+    tablas = escribir_ambas(carpeta_tablas or carpeta.parent / "tablas", "h2_T2_5_evitable", filas_ev, COLUMNAS_EV,
+                            "Destrucción evitable e inevitable de los equipos dominantes (T2.5)", nota, ancho=True)
+    return [figura_evitable(div, a, carpeta)] + tablas

@@ -146,6 +146,13 @@ def t24_exergia(carpeta: Path) -> list[Path]:
     return figuras_exergia.generar(carpeta / "figuras", carpeta / "tablas")
 
 
+@figura(2)
+def t25_evitable(carpeta: Path) -> list[Path]:
+    """T2.5: destrucción evitable e inevitable de los tres equipos dominantes."""
+    from ciclo import figuras_exergia
+    return figuras_exergia.generar_evitable(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
