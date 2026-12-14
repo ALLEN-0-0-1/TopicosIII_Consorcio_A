@@ -1,4 +1,4 @@
-"""Descarga el costo marginal real horario del CEN para las barras de Bocamina (insumo de T2.6).
+"""Descarga el costo marginal real horario del CEN para las barras cercanas a Bocamina II (insumo de T2.6).
 
 Qué hace
 --------
@@ -16,7 +16,15 @@ dos meses después. Por eso se prueban esas carpetas en orden.
 Uso (en una máquina con acceso a coordinador.cl, Python 3.11+, sin dependencias extra):
     python scripts/descargar_cmg.py --anio 2025
 Es reanudable: si se corta, al volver a correrlo salta los días ya escritos.
-Salida: datos/crudos/cmg_real_bocamina_2025.csv  (';', punto decimal, UTF-8)
+Salida: datos/crudos/cmg_real_2025.csv  (';', punto decimal, UTF-8)
+
+Barras que se guardan (nombres exactos del CEN, verificados en el archivo del 1/12/2025):
+- LAGUNILLAS____220: barra de 220 kV más cercana a la central (verificada con el modelo de red en
+  DIgSILENT PowerFactory); es la que usa T2.6.
+- BOCAMINA_II___220: barra propia de la unidad; el 1/12/2025 tuvo el mismo costo marginal que
+  Lagunillas 220 hora a hora (mismo nodo de precio), se guarda como control.
+- BOCAMINA______154: barra de 154 kV usada en la primera versión de T2.6, se guarda para comparar.
+Con --barras se puede pedir otra lista.
 """
 from __future__ import annotations
 
@@ -42,7 +50,7 @@ except ImportError:
     truststore = None
 
 URL = "https://www.coordinador.cl/wp-content/uploads/{carpeta}/Antecedentes_CMG_Real_def_{aammdd}.zip"
-BARRAS = ("BOCAMINA______154", "CHARRUA_______220")
+BARRAS = ("LAGUNILLAS____220", "BOCAMINA_II___220", "BOCAMINA______154")
 RAIZ = Path(__file__).resolve().parents[1]
 ENCABEZADO = ["fecha", "hora", "barra", "cmg_usd_mwh", "cmg_clp_kwh"]
 
@@ -130,11 +138,12 @@ def main() -> None:
     ap.add_argument("--salida", type=Path, default=None)
     ap.add_argument("--desde", type=dt.date.fromisoformat, default=None, help="AAAA-MM-DD (por omisión 1 de enero)")
     ap.add_argument("--hasta", type=dt.date.fromisoformat, default=None, help="AAAA-MM-DD (por omisión 31 de diciembre)")
+    ap.add_argument("--barras", nargs="+", default=list(BARRAS), help="nombres exactos de barra del CEN")
     ap.add_argument("--detalle", action="store_true", help="muestra cada URL probada y su error")
     args = ap.parse_args()
     desde = args.desde or dt.date(args.anio, 1, 1)
     hasta = args.hasta or dt.date(args.anio, 12, 31)
-    salida = args.salida or RAIZ / "datos" / "crudos" / f"cmg_real_bocamina_{args.anio}.csv"
+    salida = args.salida or RAIZ / "datos" / "crudos" / f"cmg_real_{args.anio}.csv"
     salida.parent.mkdir(parents=True, exist_ok=True)
     hechos = set()
     if salida.exists():
@@ -156,7 +165,7 @@ def main() -> None:
                     print(f"{fecha}: NO encontrado", flush=True)
                 else:
                     try:
-                        filas = leer_promedios(datos)
+                        filas = leer_promedios(datos, barras=tuple(args.barras))
                     except (ValueError, KeyError, zipfile.BadZipFile) as e:
                         faltan.append(fecha)
                         print(f"{fecha}: ZIP sin datos útiles, se salta ({e})", flush=True)
