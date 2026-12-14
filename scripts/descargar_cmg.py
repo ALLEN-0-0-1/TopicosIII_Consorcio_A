@@ -59,17 +59,34 @@ def carpetas(dia: dt.date, meses_despues: int = 3) -> list[str]:
     return out
 
 
+def _buscar(nombres: list[str], prefijo: str) -> str | None:
+    return next((n for n in nombres if Path(n).name.lower().startswith(prefijo) and n.lower().endswith(".csv")), None)
+
+
 def leer_promedios(zip_bytes: bytes, barras=BARRAS) -> dict[tuple[str, int], tuple[float, float]]:
-    """{(barra, hora): (USD/MWh, CLP/kWh)} promediando los cuartos de hora del CSV PromediosBarras."""
+    """{(barra, hora): (USD/MWh, CLP/kWh)} promediando los cuartos de hora del día.
+
+    Usa PromediosBarras_*_R.csv; si el ZIP de ese día no lo trae (pasa en algunos días), usa
+    CmgBarrasComparativo_*.csv, columna CMG_REAL_DEF (sin CLP: se deja NaN). Busca también dentro de
+    carpetas del ZIP y sin distinguir mayúsculas.
+    """
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
-        nombre = next((n for n in z.namelist() if n.startswith("PromediosBarras_") and n.endswith("_R.csv")), None)
-        if nombre is None:
-            raise ValueError("El ZIP no trae PromediosBarras_*_R.csv")
-        texto = io.TextIOWrapper(z.open(nombre), encoding="latin-1")
+        nombres = z.namelist()
         acum: dict[tuple[str, int], list[tuple[float, float]]] = defaultdict(list)
-        for r in csv.DictReader(texto, delimiter=";"):
-            if r["BARRA"] in barras:
-                acum[(r["BARRA"], int(r["HORA"]))].append((float(r["CMg[USD/MWh]"]), float(r["CMg[CLP/KWh]"])))
+        n_prom = _buscar(nombres, "promediosbarras")
+        n_comp = _buscar(nombres, "cmgbarrascomparativo")
+        if n_prom is not None:
+            texto = io.TextIOWrapper(z.open(n_prom), encoding="latin-1")
+            for r in csv.DictReader(texto, delimiter=";"):
+                if r["BARRA"] in barras:
+                    acum[(r["BARRA"], int(r["HORA"]))].append((float(r["CMg[USD/MWh]"]), float(r["CMg[CLP/KWh]"])))
+        elif n_comp is not None:
+            texto = io.TextIOWrapper(z.open(n_comp), encoding="latin-1")
+            for r in csv.DictReader(texto, delimiter=";"):
+                if r["BARRA"] in barras:
+                    acum[(r["BARRA"], int(r["HORA"]))].append((float(r["CMG_REAL_DEF[USD/MWh]"]), float("nan")))
+        else:
+            raise ValueError(f"El ZIP no trae PromediosBarras ni CmgBarrasComparativo: {nombres}")
     out = {}
     for k, v in acum.items():
         out[k] = (sum(x[0] for x in v) / len(v), sum(x[1] for x in v) / len(v))
@@ -138,7 +155,13 @@ def main() -> None:
                     faltan.append(fecha)
                     print(f"{fecha}: NO encontrado", flush=True)
                 else:
-                    filas = leer_promedios(datos)
+                    try:
+                        filas = leer_promedios(datos)
+                    except (ValueError, KeyError, zipfile.BadZipFile) as e:
+                        faltan.append(fecha)
+                        print(f"{fecha}: ZIP sin datos útiles, se salta ({e})", flush=True)
+                        dia += dt.timedelta(days=1)
+                        continue
                     for (barra, hora), (usd, clp) in sorted(filas.items()):
                         w.writerow([fecha, hora, barra, f"{usd:.5f}", f"{clp:.5f}"])
                     f.flush()

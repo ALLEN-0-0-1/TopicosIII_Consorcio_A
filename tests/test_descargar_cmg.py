@@ -38,5 +38,16 @@ def test_zip_sin_csv_falla():
         D.leer_promedios(buf.getvalue())
 
 
+def test_respaldo_con_comparativo():
+    txt = ("FECHA;HORA;MINUTO;BARRA;INFO_BARRA_ID;INFO_BARRA_NOMBRE;CMG_EN_LINEA[USD/MWh];CMG_REAL_PRE[USD/MWh];"
+           "CMG_REAL_DEF[USD/MWh];USD;MODIFICADO\n"
+           "20250803;5;0;BOCAMINA______154;1;x;1;1;40.0;900;NO\n20250803;5;15;BOCAMINA______154;1;x;1;1;44.0;900;NO\n")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("sub/CmgBarrasComparativo_20250803_20250803_15.csv", txt.encode("latin-1"))
+    r = D.leer_promedios(buf.getvalue())
+    assert r[("BOCAMINA______154", 5)][0] == pytest.approx(42.0)
+
+
 def test_carpetas_cruzan_el_anio():
     assert D.carpetas(dt.date(2025, 12, 31), 2) == ["2025/12", "2026/01", "2026/02"]
