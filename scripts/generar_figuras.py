@@ -155,7 +155,7 @@ def t25_evitable(carpeta: Path) -> list[Path]:
 
 @figura(2)
 def t26_operacion_anual(carpeta: Path) -> list[Path]:
-    """T2.6: año con mar estacional y precios horarios de Bocamina; restricciones hora a hora."""
+    """T2.6: año con mar estacional y precios horarios de la barra más cercana (Lagunillas 220 kV); restricciones hora a hora."""
     from ciclo import figuras_operacion
     return figuras_operacion.generar(carpeta / "figuras", carpeta / "tablas")
 

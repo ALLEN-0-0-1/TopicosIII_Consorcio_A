@@ -12,7 +12,7 @@ import numpy as np  # noqa: E402
 
 from ciclo import exergia_planta as EP  # noqa: E402
 from ciclo import operacion_anual as OA  # noqa: E402
-from parametros import dato, supuesto  # noqa: E402
+from parametros import dato, supuesto, supuesto_texto  # noqa: E402
 from salidas.figuras import guardar, leyenda  # noqa: E402
 from salidas.tablas import Columna, escribir_ambas  # noqa: E402
 
@@ -23,8 +23,15 @@ C_CARGA, C_DESC, C_PRECIO, C_SOC = "#3b6fb6", "#c8414b", "#555555", "#2a9d8f"
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 
+def nombre_barra() -> str:
+    """Nombre legible de la barra de precios del supuesto (p. ej. LAGUNILLAS____220 -> Lagunillas 220 kV)."""
+    b = supuesto_texto("operacion_anual", "barra_precios")
+    nombre, kv = b.rstrip("0123456789").strip("_"), b[len(b.rstrip("0123456789")):]
+    return f"{nombre.replace('_', ' ').title()} {int(kv)} kV"
+
+
 def ruta_precios() -> Path:
-    return RAIZ / "datos" / "crudos" / "cmg_real_bocamina_2025.csv"
+    return RAIZ / "datos" / "crudos" / "cmg_real_2025.csv"
 
 
 def _estilo(ax, eje="y"):
@@ -49,7 +56,7 @@ def figura_mapas(op: OA.Operacion, carpeta: Path) -> Path:
     fig, axs = plt.subplots(2, 1, figsize=(10.0, 6.4), sharex=True)
     im0 = axs[0].imshow(p, aspect="auto", origin="lower", cmap="magma", vmin=0, vmax=np.percentile(p, 99))
     fig.colorbar(im0, ax=axs[0], label="Costo marginal [USD/MWh]")
-    axs[0].set_title("Costo marginal real, barra Bocamina 154 kV (2025)", fontsize=10)
+    axs[0].set_title(f"Costo marginal real, barra {nombre_barra()} (2025)", fontsize=10)
     lim = max(op.P_desc.max(), dato("consorcio_a", "almacenamiento", "potencia_carga_max_MW"))
     im1 = axs[1].imshow(neta, aspect="auto", origin="lower", cmap="RdBu_r", vmin=-lim, vmax=lim)
     fig.colorbar(im1, ax=axs[1], label="Potencia con la red [MW]\n(− carga, + descarga)")
@@ -156,7 +163,7 @@ def generar(carpeta: Path, carpeta_tablas: Path | None = None) -> list[Path]:
     precio, avisos = OA.leer_precios(ruta_precios())
     op = OA.despachar(ref, cond, precio)
     r = OA.restricciones(op)
-    nota = ("Costo marginal real definitivo 2025 de la barra Bocamina 154 kV (CEN), promedio horario. "
+    nota = (f"Costo marginal real definitivo 2025 de la barra {nombre_barra()} (CEN), promedio horario. "
             + " ".join(avisos) + " Descarga siempre a 100 % de admisión; carga hasta 150 MWe; despacho por programación "
             "lineal que maximiza el margen de arbitraje con el año cerrado (estado de carga final = inicial).")
     tablas = escribir_ambas(carpeta_tablas or carpeta.parent / "tablas", "h2_T2_6_operacion_anual",
