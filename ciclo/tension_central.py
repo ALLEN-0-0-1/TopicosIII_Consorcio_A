@@ -240,7 +240,7 @@ COLUMNAS = [
     Columna("T_vivo_C", "T vivo [°C]", 1), Columna("T_rh_C", "T recalentado [°C]", 1),
     Columna("p_adm_MPa", "p admisión [MPa]", 2), Columna("T_alim_C", "T agua alim. [°C]", 1),
     Columna("T_fria_C", "T tanque frío [°C]", 1),
-    Columna("P_neta_MW", "Potencia neta [MW]", 1), Columna("eta_ciclo", "η neto ciclo [%]", 2, 100),
+    Columna("P_neta_MW", "Potencia neta del ciclo, sin bombas de sal [MW]", 1), Columna("eta_ciclo", "η neto ciclo [%]", 2, 100),
     Columna("humedad", "Humedad escape (mar medio) [%]", 2, 100),
     Columna("inventario_kt", "Sal para 8 h [kt]", 1),
     Columna("Q_alm_bajo_MW", "Calor almacén bajo [MW]", 1),
@@ -257,7 +257,9 @@ def guardar_tabla(evals: list[Evaluacion], carpeta: Path) -> list[Path]:
     from salidas.tablas import escribir_ambas
     nota = ("Márgenes: positivo = cumple; peor caso entre mar a 11, 13,5 y 16,5 °C con el mismo caudal. "
             "Potencia, η y humedad con mar a 13,5 °C. η neto ciclo = potencia neta / calor de la sal al vapor. "
-            "Pinch exigido: ΔT_mín sal-agua = 10 K. Almacén bajo (precalentamiento antes del CAP3) operando en todas.")
+            "Pinch exigido: ΔT_mín sal-agua = 10 K. Almacén bajo (precalentamiento antes del CAP3) operando en todas. "
+            "Potencia neta del ciclo = potencia bruta menos los consumos propios de la central; no descuenta las "
+            "bombas de sal de la descarga (≈1 MW), que sí descuenta la potencia neta a la red de la tabla de T2.2.")
     return escribir_ambas(carpeta, "h2_T2_1_alternativas", [fila(e) for e in evals], COLUMNAS,
                           "Alternativas frente a la tensión central (T2.1)", nota, ancho=True)
 

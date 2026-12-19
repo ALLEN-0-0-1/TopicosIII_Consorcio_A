@@ -114,7 +114,7 @@ def figura_TQ(evals: list[TC.Evaluacion], carpeta: Path) -> Path:
 def figura_alternativas(evals: list[TC.Evaluacion], carpeta: Path) -> Path:
     filas = [TC.fila(e) for e in evals]
     claves = [f["clave"] for f in filas]
-    paneles = [("P_neta_MW", 1.0, "Potencia neta [MW]\n(mar 13,5 °C)", None),
+    paneles = [("P_neta_MW", 1.0, "Potencia neta del ciclo [MW]\n(sin bombas de sal, mar 13,5 °C)", None),
                ("mg_pinch", 1.0, "Margen pinch GV [K]\n(exigido ΔT_mín = 10 K)", 0.0),
                ("mg_dT", 1.0, "Margen ΔT mar [K]\n(peor mar)", 0.0),
                ("mg_Vmax", 100.0, "Margen V escape máx [p.p.]\n(peor mar: 11 °C)", 0.0),
