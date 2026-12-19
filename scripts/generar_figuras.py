@@ -124,6 +124,49 @@ def t17_memoria_calculo(carpeta: Path) -> list[Path]:
     return memoria_hito1.generar(carpeta / "memoria")
 
 
+# --- Hito 2 ------------------------------------------------------------------
+@figura(2)
+def t2_esquema_planta(carpeta: Path) -> list[Path]:
+    """Hito 2: esquema de la planta repotenciada con la configuración adoptada (nuevo vs reutilizado)."""
+    from ciclo import figuras_esquema_h2
+    return figuras_esquema_h2.generar(carpeta / "figuras")
+
+
+@figura(2)
+def t21_tension_central(carpeta: Path) -> list[Path]:
+    """T2.1: alternativas frente a la tensión central (pinch del generador de vapor y restricciones)."""
+    from ciclo import figuras_tension
+    return figuras_tension.generar(carpeta / "figuras", carpeta / "tablas")
+
+
+@figura(2)
+def t22_sistema_carga(carpeta: Path) -> list[Path]:
+    """T2.2: reparto bomba de calor / resistencias, COP vs Carnot y Lorenz, η_RT y su cascada."""
+    from ciclo import figuras_rt
+    return figuras_rt.generar(carpeta / "figuras", carpeta / "tablas")
+
+
+@figura(2)
+def t24_exergia(carpeta: Path) -> list[Path]:
+    """T2.4: análisis exergético componente a componente y diagrama de Grassmann."""
+    from ciclo import figuras_exergia
+    return figuras_exergia.generar(carpeta / "figuras", carpeta / "tablas")
+
+
+@figura(2)
+def t25_evitable(carpeta: Path) -> list[Path]:
+    """T2.5: destrucción evitable e inevitable de los tres equipos dominantes."""
+    from ciclo import figuras_exergia
+    return figuras_exergia.generar_evitable(carpeta / "figuras", carpeta / "tablas")
+
+
+@figura(2)
+def t26_operacion_anual(carpeta: Path) -> list[Path]:
+    """T2.6: año con mar estacional y precios horarios de la barra más cercana (Lagunillas 220 kV); restricciones hora a hora."""
+    from ciclo import figuras_operacion
+    return figuras_operacion.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])

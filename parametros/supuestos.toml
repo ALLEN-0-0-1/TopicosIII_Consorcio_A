@@ -122,3 +122,56 @@ dT_IHX_K = { valor = 5.0, fuente = "Acercamiento mínimo del intercambiador inte
 acercamiento_cond_K = { valor = 5.0, fuente = "Diferencia entre la condensación y la temperatura máxima del sumidero (Tabla 2): T_cond = 200 + 5 °C (criterio propio, a revisar en el Hito 2)", tarea = "T1.1e" }
 T_ev_barrido_bajo_C = { valor = 80.0, fuente = "Caso de barrido de la etapa superior (fuente tibia). No es dato de diseño", tarea = "T1.1e" }
 T_ev_barrido_alto_C = { valor = 120.0, fuente = "Caso de barrido de la etapa superior (fuente más caliente). No es dato de diseño. Pendiente: agregar otra T_cond, p. ej. 180 °C", tarea = "T1.1e" }
+
+[generador_vapor_sal]
+T_tanque_caliente_C = { valor = 565.0, fuente = "Tanque caliente en el máximo del rango de uso de la sal solar (Tabla 2, 290-565 °C), alcanzable con calentamiento resistivo. Es la misma T de sal caliente de Solar Two (565 °C; Moore et al. 2010, SAND2010-6978, OSTI 1008140; DOI 10.2172/1008140 por verificar)", tarea = "T2.1" }
+dT_min_K = { valor = 10.0, fuente = "Diferencia mínima sal-agua en cualquier punto del generador de vapor (pinch). Valor propio CONSERVADOR: el óptimo termoeconómico de generadores de vapor de sal está cerca de 3 K (González-Gómez et al. 2017, Energy Convers. Manag. 146, 228-243, doi:10.1016/j.enconman.2017.05.027), pero un pinch tan bajo exige mucha área y es sensible a la operación a carga parcial. Se reporta sensibilidad con 5 y 15 K; se optimiza en el Hito 3 (ΔT_mín óptimo, 3.2)", tarea = "T2.1" }
+dp_sobrecalentador_frac = { valor = 0.05, fuente = "Caída de presión del sobrecalentador del generador de vapor nuevo como fracción de la presión de salida: el domo (evaporador) hierve a p_caldera·(1 + 0,05). Valor propio de diseño (en calderas a carbón es ~10 %, pero el sobrecalentador de sal es más corto). Sube T_sat del evaporador ~3 K: desfavorable para el pinch, por eso se declara", tarea = "T2.1" }
+
+[almacen_bajo]
+T_precal_CAP3_C = { valor = 195.0, fuente = "El almacén bajo de agua presurizada (salida de la BAA + 5 K -> 200 °C, cargado por la bomba de calor) precalienta el agua de alimentación entre la BAA y el CAP3 hasta 195 °C (200 °C del almacén menos 5 K de acercamiento). Reemplaza parte de la extracción E3", tarea = "T2.1" }
+extracciones_desplazadas = { valor = "", fuente = "Reparto adoptado en T2.2: la bomba de calor solo precalienta el agua de alimentación antes del CAP3; todas las extracciones siguen conectadas. Reemplaza la configuración C8 (que cerraba E4 y E5): con el solver completo, cada MW térmico del almacén rinde 0,30 MW eléctricos en el CAP3 pero solo 0,23 en el conjunto C8, y con COP real ~1,7 solo el CAP3 le gana a la resistencia (0,99·η_ciclo ≈ 0,44)", tarea = "T2.2" }
+
+[descarga]
+caudal_admision_frac = { valor = 1.0, fuente = "Punto de descarga de diseño: 100 % del caudal de admisión de diseño, presión deslizante. Con el reparto de T2.2 (bomba de calor solo antes del CAP3) cumple todas las restricciones en los tres mares: ΔT del mar 7,90 K con mar a 16,5 °C y flujo volumétrico de escape 113,6 % con mar a 11 °C. Reemplaza el 87,5 % de C9, que venía del ΔT del mar con la configuración C8", tarea = "T2.2" }
+
+[bomba_calor]
+fluido_bajo = { valor = "Ammonia", fuente = "Configuración C10: etapa baja con amoníaco (R717): refrigerante natural, GWP 0, ODP 0, COP alto entre 4 y ~80 °C; costo: toxicidad (B2L), exige sala de máquinas según norma", tarea = "T2.2" }
+fluido_alto = { valor = "Water", fuente = "Configuración C10: etapa alta con agua (R718), no inflamable ni tóxica, T_crit 374 °C (condensa a 205 °C con margen). Costo: bajo VHC, compresor grande y multietapa", tarea = "T2.2" }
+dT_mar_K = { valor = 5.0, fuente = "Configuración C6: enfriamiento del agua de mar en el evaporador, 5 K (bajo el límite de 8 K, que se aplica también al enfriamiento por supuesto propio). Se optimiza contra bombeo en T2.2a", tarea = "T2.2" }
+aprox_evaporador_K = { valor = 4.5, fuente = "Acercamiento entre la salida del mar y la evaporación del amoníaco: el amoníaco evapora a 8,5 - 4,5 = 4 °C (valor usado en p3_cascada.py; típico 3-5 K en evaporadores inundados). Criterio propio", tarea = "T2.2" }
+dT_cascada_K = { valor = 5.0, fuente = "Diferencia entre la condensación de la etapa baja y la evaporación de la alta en el intercambiador de cascada, 5 K (criterio propio; típico 3-7 K)", tarea = "T2.2" }
+aprox_subenfriamiento_K = { valor = 5.0, fuente = "El condensado de la etapa alta se subenfría hasta la T fría del almacén + 5 K (contracorriente con el agua del almacén). Criterio propio", tarea = "T2.2" }
+
+[almacen_sal]
+D_max_tanque_m = { valor = 40.0, fuente = "Diámetro máximo de un tanque de sal: los mayores tanques comerciales de centrales de torre tienen ~40 m de diámetro (orden de magnitud, POR VERIFICAR con una fuente de diseño de tanques CSP). Fija el número de tanques", tarea = "T2.2" }
+H_sal_m = { valor = 12.0, fuente = "Altura útil de sal en el tanque, ~12 m (orden de magnitud de tanques CSP comerciales; limitada por la carga sobre el fondo y la fundación). POR VERIFICAR", tarea = "T2.2" }
+q_perdida_565_W_m2 = { valor = 176.3, fuente = "Pérdida térmica media medida del tanque caliente de Solar Two a 565 °C, 176,3 W/m² (citada por Zhang et al. 2019, Energies 12(10) 1943, doi:10.3390/en12101943). Se escala linealmente con (T_sal - T_amb) para el tanque frío y el almacén bajo", tarea = "T2.2" }
+T_amb_referencia_C = { valor = 25.0, fuente = "Temperatura ambiente de referencia para escalar la pérdida de Solar Two (desierto de Mojave, orden de magnitud). Con 13,5 °C en Coronel la pérdida sube ~2 %: despreciable frente a la incertidumbre de la medición", tarea = "T2.2" }
+horas_por_ciclo_h = { valor = 24.0, fuente = "Las pérdidas de los tanques son continuas; se cargan a cada ciclo como 24 h de pérdidas (un ciclo por día, coherente con ≥ 300 ciclos al año de la Tabla 2). Se repone con las resistencias (99 %)", tarea = "T2.2" }
+
+[bombas_sal]
+altura_m = { valor = 20.0, fuente = "Altura de elevación de la sal desde el fondo del tanque hasta la entrada del generador de vapor o de las resistencias (bombas verticales de eje largo sobre el tanque, como en Solar Two). Orden de magnitud, criterio propio", tarea = "T2.2" }
+dp_equipo_kPa = { valor = 300.0, fuente = "Caída de presión del lado sal en el generador de vapor y en el banco de resistencias, ~3 bar (orden de magnitud, criterio propio)", tarea = "T2.2" }
+eta = { valor = 0.75, fuente = "Rendimiento conjunto bomba-motor de las bombas de sal (criterio propio, 70-80 %)", tarea = "T2.2" }
+
+[bomba_mar_BC]
+altura_m = { valor = 15.0, fuente = "Altura total de la bomba de agua de mar del evaporador nuevo de la bomba de calor (captación existente + pérdidas en el evaporador), orden de magnitud, criterio propio", tarea = "T2.2" }
+eta = { valor = 0.80, fuente = "Rendimiento bomba-motor de agua de mar (criterio propio)", tarea = "T2.2" }
+
+[exergia_planta]
+valoracion_perdidas_tanques = { valor = "factor de Carnot medio de la sal", fuente = "La exergía del calor que pierden los tanques en 24 h se valora con la razón Δex/Δh de la sal entre los tanques (factor de Carnot a T̄ = Δh/Δs ≈ 429 °C), la misma con que las resistencias la reponen. Así el balance de la sal cierra exacto. Valorar por separado el tanque caliente (565 °C) y el frío (307 °C) cambia esa destrucción en menos de 0,1 p.p. de la carga", tarea = "T2.4" }
+base_calculo = { valor = "un ciclo, Ex_F,tot = electricidad de carga", fuente = "En una batería eléctrica a eléctrica el único combustible es la electricidad de carga; con esa base la eficiencia exergética global coincide con η_RT y y_D,k suma, junto con η_RT y las pérdidas, 100 % (Bejan, Tsatsaronis y Moran 1996, cap. 3)", tarea = "T2.4" }
+
+[exergia_evitable]
+eta_resistencia_UN = { valor = 1.0, fuente = "Condición inevitable de las resistencias: sin pérdida de calor al ambiente. La conversión de trabajo en calor a la temperatura de la sal es inevitable mientras se cargue con resistencias (una bomba de calor hasta 565 °C la evitaría, pero la Tabla 2 limita el sumidero de la BC a 200 °C)", tarea = "T2.5" }
+dT_min_GV_UN_K = { valor = 3.0, fuente = "Pinch inevitable del generador de vapor sal-agua: óptimo termoeconómico ~3 K (González-Gómez et al. 2017, doi:10.1016/j.enconman.2017.05.027). El tanque frío baja hasta lograrlo, sin bajar de 300 °C (mínimo adoptado en el Hito 1; las correlaciones de la sal no cubren 290-300 °C). El lado agua no cambia: lo fija la turbina existente", tarea = "T2.5" }
+eta_seco_turbina_UN = { valor = 0.92, fuente = "η isentrópico inevitable de turbinas de vapor (Wang, Yang, Morosuk y Tsatsaronis 2012, Energies 5, 1850-1863, doi:10.3390/en5061850: 0,89 real -> 0,92 inevitable). Se aplica a cada grupo BP escalando su η seco real (0,882 de diseño) a 0,92; Baumann y pérdida de escape se mantienen", tarea = "T2.5" }
+
+[mar_estacional]
+dia_maximo = { valor = 45.0, fuente = "Día del año (desde el 1 de enero) del máximo de temperatura del mar: mediados de febrero (fin del verano austral; el mínimo cae medio año después, mediados de agosto). Forma: coseno anual + segundo armónico que respeta mínimo 11, media 13,5 y máximo 16,5 °C de la Tabla 1. ESTIMACIÓN: verificar con una serie de temperatura superficial del golfo de Arauco", tarea = "T2.6" }
+
+[operacion_anual]
+barra_precios = { valor = "LAGUNILLAS____220", fuente = "Costo marginal real definitivo de la barra Lagunillas 220 kV (CEN, Antecedentes Costo Marginal Real, 2025), promedio horario de los valores cada 15 min. Es la barra de 220 kV más cercana a la central según el modelo de red en DIgSILENT PowerFactory; su costo marginal coincide con el de la barra BOCAMINA_II___220 en 8632 de 8697 horas de 2025 (en la práctica, el mismo nodo de precio)", tarea = "T2.6" }
+penalizacion_carga_usd_mwh = { valor = 0.01, fuente = "Costo ficticio pequeño por MWh cargado para que el despacho no cargue en horas de precio cero sin necesidad (no cambia el resultado económico en más de 0,01 USD/MWh)", tarea = "T2.6" }
+limite_tiempo_s = { valor = 600.0, fuente = "Tiempo máximo del MILP (HiGHS) para un año horario; con brecha relativa 1e-4", tarea = "T2.6" }

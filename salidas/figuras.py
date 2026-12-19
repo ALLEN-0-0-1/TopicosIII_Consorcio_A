@@ -20,6 +20,33 @@ matplotlib.rcParams["pdf.fonttype"] = 42
 matplotlib.rcParams["ps.fonttype"] = 42
 
 
+# --- Tamaño de impresión del informe -------------------------------------------------------------
+# Las figuras del informe van a ancho completo: \linewidth ≈ 16,5 cm en carta con márgenes de 2,5 cm.
+# Si una figura se dibuja más ancha, LaTeX la achica y el texto se achica con ella (una figura de
+# 13,5 pulgadas queda a la mitad y una letra de 8 pt se imprime de 4 pt, ilegible). Por eso las figuras
+# del Hito 2 se dibujan directamente al ancho de impresión, y guardar() verifica que ninguna letra
+# quede bajo LETRA_MIN_PT una vez escalada a ese ancho.
+ANCHO_INFORME_IN = 16.5 / 2.54
+LETRA_MIN_PT = 8.0
+ESTILO_INFORME = {"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "xtick.labelsize": 8.5,
+                  "ytick.labelsize": 8.5, "legend.fontsize": 8.5}
+
+
+def estilo_informe():
+    """Contexto de matplotlib con los tamaños de letra del informe (usar con `with`)."""
+    import matplotlib.pyplot as plt
+    return plt.rc_context(ESTILO_INFORME)
+
+
+def letra_efectiva_pt(fig, ancho_in: float = ANCHO_INFORME_IN) -> float:
+    """Letra más pequeña de fig [pt] cuando la figura recortada se imprime con ancho ancho_in."""
+    from matplotlib.text import Text
+    fig.canvas.draw()
+    caja = fig.get_tightbbox(fig.canvas.get_renderer())
+    tam = [t.get_fontsize() for t in fig.findobj(Text) if t.get_visible() and t.get_text().strip()]
+    return min(tam) * ancho_in / caja.width
+
+
 # --- Leyendas: siempre en el mismo lugar y nunca sobre las curvas ---------------------------------
 # Regla: la leyenda de toda figura va en el mismo lugar y no puede
 # tocar ninguna curva. La única ubicación que cumple las dos cosas en cualquier figura es FUERA del
@@ -122,10 +149,16 @@ def guardar(fig, ruta: Path, dpi: int = 200) -> Path:
     """Guarda fig como PDF vectorial (mismo nombre, extensión .pdf) y como PNG en ruta.
 
     Devuelve la ruta del PNG para no cambiar lo que esperan las funciones que llaman. El PDF queda
-    al lado, en la misma carpeta. bbox_inches="tight" recorta el margen blanco sobrante.
+    al lado, en la misma carpeta. bbox_inches="tight" recorta el margen blanco sobrante. Las figuras
+    del Hito 2 (nombre h2_*) se rechazan si alguna letra queda bajo LETRA_MIN_PT al ancho del informe.
     """
     ruta = Path(ruta)
     _ubicar_leyendas(fig)
+    if ruta.name.startswith("h2_"):
+        letra = letra_efectiva_pt(fig)
+        if letra < LETRA_MIN_PT - 1e-6:
+            raise RuntimeError(f"{ruta.name}: a {ANCHO_INFORME_IN * 2.54:.1f} cm de ancho la letra más pequeña "
+                               f"queda de {letra:.1f} pt (mínimo {LETRA_MIN_PT:g} pt): achica la figura o agranda la letra")
     # Sin fecha de creación en los metadatos del PDF: el archivo no lleva fechas y, con el mismo
     # código, se regenera idéntico (reproducible).
     fig.savefig(ruta.with_suffix(".pdf"), bbox_inches="tight", metadata={"CreationDate": None})
