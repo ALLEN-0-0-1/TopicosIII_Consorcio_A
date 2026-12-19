@@ -126,6 +126,13 @@ def t17_memoria_calculo(carpeta: Path) -> list[Path]:
 
 # --- Hito 2 ------------------------------------------------------------------
 @figura(2)
+def t2_esquema_planta(carpeta: Path) -> list[Path]:
+    """Hito 2: esquema de la planta repotenciada con la configuración adoptada (nuevo vs reutilizado)."""
+    from ciclo import figuras_esquema_h2
+    return figuras_esquema_h2.generar(carpeta / "figuras")
+
+
+@figura(2)
 def t21_tension_central(carpeta: Path) -> list[Path]:
     """T2.1: alternativas frente a la tensión central (pinch del generador de vapor y restricciones)."""
     from ciclo import figuras_tension
