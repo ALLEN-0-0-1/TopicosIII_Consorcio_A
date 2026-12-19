@@ -25,7 +25,7 @@ from ciclo import condensador_planta as CP  # noqa: E402
 from ciclo import curvas_carga as CC  # noqa: E402
 from ciclo import fuera_diseno as F  # noqa: E402
 from parametros import dato, supuesto  # noqa: E402
-from salidas.figuras import guardar, leyenda  # noqa: E402
+from salidas.figuras import ANCHO_INFORME_IN, estilo_informe, guardar, leyenda  # noqa: E402
 from salidas.tablas import Columna, escribir_ambas  # noqa: E402
 
 K0 = 273.15
@@ -49,17 +49,17 @@ def pasos_cascada(c: C.CicloRT, ref) -> list[tuple[str, float]]:
     P_bruta = c.P_neta + CC.consumos(ref.cfg, c.m_frac)
     perd_res = c.E_res * (1 - dato("consorcio_a", "resistencia", "eficiencia"))
     return [("Carga\neléctrica", 100.0),
-            ("Resistencias\n(1 %)", -perd_res * esc),
-            ("Pérdidas de\ntanques (24 h)", -c.E_perd_tanques * esc),
-            ("Bombas de sal\nen carga", -c.E_bomba_sal_carga * esc),
-            ("Calor rechazado\npor el ciclo\n(condensador y\ngenerador)", -(c.Q_sal - P_bruta) * t * esc),
+            ("Resisten-\ncias\n(1 %)", -perd_res * esc),
+            ("Pérdidas\ntanques\n(24 h)", -c.E_perd_tanques * esc),
+            ("Bombas\nde sal\n(carga)", -c.E_bomba_sal_carga * esc),
+            ("Calor\nrechazado\npor el\nciclo", -(c.Q_sal - P_bruta) * t * esc),
             ("Consumos\npropios", -CC.consumos(ref.cfg, c.m_frac) * t * esc),
-            ("Bombas de sal\nen descarga", -c.W_bomba_sal_desc * t * esc)]
+            ("Bombas\nde sal\n(descarga)", -c.W_bomba_sal_desc * t * esc)]
 
 
 def figura_cascada(c: C.CicloRT, ref, carpeta: Path) -> Path:
     pasos = pasos_cascada(c, ref)
-    fig, ax = plt.subplots(figsize=(10.5, 4.6))
+    fig, ax = plt.subplots(figsize=(ANCHO_INFORME_IN, 4.2))
     nivel = 0.0
     for i, (lbl, v) in enumerate(pasos):
         base = nivel if v < 0 else 0.0
@@ -69,14 +69,14 @@ def figura_cascada(c: C.CicloRT, ref, carpeta: Path) -> Path:
                 ha="center", fontsize=8, color=GRIS_TXT)
         nivel += v
     ax.bar(len(pasos), nivel, color="#2a9d8f", width=0.6)
-    ax.text(len(pasos), nivel + 1.5, f"{nivel:.1f}".replace(".", ","), ha="center", fontsize=9, color="#2a9d8f",
+    ax.text(len(pasos), nivel + 1.5, f"{nivel:.1f}".replace(".", ","), ha="center", fontsize=9.5, color="#2a9d8f",
             fontweight="bold")
     ax.set_xticks(range(len(pasos) + 1))
-    ax.set_xticklabels([p[0] for p in pasos] + ["Vuelve a\nla red\n(η_RT)"], fontsize=7.5)
+    ax.set_xticklabels([p[0] for p in pasos] + ["Vuelve a\nla red\n(η_RT)"], fontsize=8)
     ax.set_ylabel("MWh por cada 100 MWh de carga")
     Tm = c.T_media_sal
-    ax.set_title(f"Todo resistivo, {c.m_frac:.1%} de admisión, mar 13,5 °C. Factor de Carnot de la sal "
-                 f"(T̄ = {Tm - K0:.0f} °C): {C.factor_carnot(Tm):.0%}".replace(".", ","), fontsize=10)
+    ax.set_title(f"Todo resistivo, {c.m_frac:.0%} de admisión, mar 13,5 °C\nFactor de Carnot de la sal "
+                 f"(T̄ = {Tm - K0:.0f} °C): {C.factor_carnot(Tm):.0%}".replace(".", ","))
     ax.set_ylim(0, 110)
     _estilo(ax)
     ruta = carpeta / "h2_T2_2a_cascada_eta_RT.png"
@@ -89,7 +89,7 @@ def figura_COP(carpeta: Path) -> Path:
     T_hot = dato("consorcio_a", "bomba_calor", "T_sumidero_max_C") + K0
     Tf = np.arange(100.0, 186.0, 5.0)
     res = [BC.cascada(T + K0, T_hot) for T in Tf]
-    fig, ax = plt.subplots(figsize=(6.8, 4.6))
+    fig, ax = plt.subplots(figsize=(ANCHO_INFORME_IN, 4.2))
     ax.plot(Tf, [r.COP_lorenz for r in res], color="#2a9d8f", lw=2, label="Lorenz (con deslizamiento)")
     ax.plot(Tf, [r.COP_carnot for r in res], color="#8e6bbf", lw=2, ls="--", label="Carnot (temperaturas extremas)")
     ax.plot(Tf, [r.COP for r in res], color="#d1495b", lw=2.2, marker="o", ms=4,
@@ -99,7 +99,7 @@ def figura_COP(carpeta: Path) -> Path:
     ax.set_xlabel("T fría del almacén bajo [°C] (sumidero hasta 200 °C)")
     ax.set_ylabel("COP de calefacción")
     ax.set_ylim(0, 3.4)
-    ax.set_title("Bomba de calor desde el mar (13,5 → 8,5 °C)", fontsize=10)
+    ax.set_title("Bomba de calor desde el mar (13,5 → 8,5 °C)")
     _estilo(ax)
     leyenda(ax)
     ruta = carpeta / "h2_T2_2b_COP.png"
@@ -146,4 +146,6 @@ def generar(carpeta: Path, carpeta_tablas: Path | None = None) -> list[Path]:
     tablas = escribir_ambas(carpeta_tablas or carpeta.parent / "tablas", "h2_T2_2_repartos",
                             [fila(c) for c in ciclos], COLUMNAS, "Reparto bomba de calor / resistencias (T2.2)",
                             nota, ancho=True)
-    return [figura_cascada(ciclos[0], ref, carpeta), figura_COP(carpeta)] + tablas
+    with estilo_informe():
+        figs = [figura_cascada(ciclos[0], ref, carpeta), figura_COP(carpeta)]
+    return figs + tablas

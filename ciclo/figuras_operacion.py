@@ -13,7 +13,7 @@ import numpy as np  # noqa: E402
 from ciclo import exergia_planta as EP  # noqa: E402
 from ciclo import operacion_anual as OA  # noqa: E402
 from parametros import dato, supuesto, supuesto_texto  # noqa: E402
-from salidas.figuras import guardar, leyenda  # noqa: E402
+from salidas.figuras import ANCHO_INFORME_IN, estilo_informe, guardar, leyenda  # noqa: E402
 from salidas.tablas import Columna, escribir_ambas  # noqa: E402
 
 K0 = 273.15
@@ -53,14 +53,20 @@ def figura_mapas(op: OA.Operacion, carpeta: Path) -> Path:
     """Precio y operación como mapas día × hora."""
     p = op.precio.reshape(365, 24).T
     neta = (op.descarga * op.P_desc - op.carga).reshape(365, 24).T
-    fig, axs = plt.subplots(2, 1, figsize=(10.0, 6.4), sharex=True)
-    im0 = axs[0].imshow(p, aspect="auto", origin="lower", cmap="magma", vmin=0, vmax=np.percentile(p, 99))
-    fig.colorbar(im0, ax=axs[0], label="Costo marginal [USD/MWh]")
-    axs[0].set_title(f"Costo marginal real, barra {nombre_barra()} (2025)", fontsize=10)
+    fig, axs = plt.subplots(2, 1, figsize=(ANCHO_INFORME_IN, 5.6), sharex=True)
+    # pcolormesh y no imshow: imshow incrusta el mapa como imagen de píxeles dentro del PDF; pcolormesh
+    # lo dibuja como 8760 celdas vectoriales, nítidas a cualquier zoom (la figura queda 100 % vectorial).
+    xd, yh = np.arange(366) - 0.5, np.arange(25) - 0.5
+    im0 = axs[0].pcolormesh(xd, yh, p, cmap="magma", vmin=0, vmax=np.percentile(p, 99), lw=0,
+                            antialiased=False)
+    cb = fig.colorbar(im0, ax=axs[0], label="Costo marginal [USD/MWh]")
+    cb.solids.set_rasterized(False)   # matplotlib rasteriza la barra de colores por omisión
+    axs[0].set_title(f"Costo marginal real, barra {nombre_barra()} (2025)")
     lim = max(op.P_desc.max(), dato("consorcio_a", "almacenamiento", "potencia_carga_max_MW"))
-    im1 = axs[1].imshow(neta, aspect="auto", origin="lower", cmap="RdBu_r", vmin=-lim, vmax=lim)
-    fig.colorbar(im1, ax=axs[1], label="Potencia con la red [MW]\n(− carga, + descarga)")
-    axs[1].set_title("Despacho óptimo de la batería", fontsize=10)
+    im1 = axs[1].pcolormesh(xd, yh, neta, cmap="RdBu_r", vmin=-lim, vmax=lim, lw=0, antialiased=False)
+    cb = fig.colorbar(im1, ax=axs[1], label="Potencia con la red [MW]\n(− carga, + descarga)")
+    cb.solids.set_rasterized(False)   # matplotlib rasteriza la barra de colores por omisión
+    axs[1].set_title("Despacho óptimo de la batería")
     for ax in axs:
         ax.set_ylabel("Hora del día")
         ax.set_yticks([0, 6, 12, 18, 23])
@@ -76,7 +82,7 @@ def figura_semana(op: OA.Operacion, carpeta: Path, dia0: int | None = None) -> P
         dia0 = int(sem.argmax())
     s = slice(24 * dia0, 24 * (dia0 + 7))
     h = np.arange(24 * 7)
-    fig, axs = plt.subplots(2, 1, figsize=(10.0, 5.6), sharex=True)
+    fig, axs = plt.subplots(2, 1, figsize=(ANCHO_INFORME_IN, 4.8), sharex=True)
     axs[0].step(h, op.precio[s], where="post", color=C_PRECIO, lw=1.3)
     axs[0].set_ylabel("Costo marginal\n[USD/MWh]")
     _estilo(axs[0])
@@ -108,7 +114,7 @@ def figura_restricciones(op: OA.Operacion, carpeta: Path) -> Path:
     h = np.arange(op.T_mar.size)
     dT = tb.en(op.T_mar, "dT_mar")
     V = 100 * tb.en(op.T_mar, "V_frac")
-    fig, axs = plt.subplots(3, 1, figsize=(10.0, 7.2), sharex=True)
+    fig, axs = plt.subplots(3, 1, figsize=(ANCHO_INFORME_IN, 6.4), sharex=True)
     axs[0].plot(h, op.T_mar - K0, color=C_PRECIO, lw=1.2, label="Temperatura del mar")
     axs[0].set_ylabel("T mar [°C]")
     axs[1].plot(h, dT, color=C_CARGA, lw=1.0, label="ΔT del mar a 100 % (si descargara)")
@@ -168,4 +174,6 @@ def generar(carpeta: Path, carpeta_tablas: Path | None = None) -> list[Path]:
             "lineal que maximiza el margen de arbitraje con el año cerrado (estado de carga final = inicial).")
     tablas = escribir_ambas(carpeta_tablas or carpeta.parent / "tablas", "h2_T2_6_operacion_anual",
                             filas(op, r, avisos), COLUMNAS, "Operación anual de la batería (T2.6)", nota)
-    return [figura_mapas(op, carpeta), figura_semana(op, carpeta), figura_restricciones(op, carpeta)] + tablas
+    with estilo_informe():
+        figs = [figura_mapas(op, carpeta), figura_semana(op, carpeta), figura_restricciones(op, carpeta)]
+    return figs + tablas

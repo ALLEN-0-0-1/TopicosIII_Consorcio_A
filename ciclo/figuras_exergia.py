@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Polygon, Rectangle, Wedge  # noqa: E402
 
 from ciclo import exergia_planta as EP  # noqa: E402
-from salidas.figuras import guardar, leyenda  # noqa: E402
+from salidas.figuras import ANCHO_INFORME_IN, estilo_informe, guardar, leyenda  # noqa: E402
 from salidas.tablas import Columna, escribir_ambas  # noqa: E402
 
 K0 = 273.15
@@ -72,7 +72,7 @@ def figura_grassmann(a: EP.AnalisisExergetico, carpeta: Path) -> Path:
     tot = a.E_carga
     bloques = [(et, g, 100.0 * v / tot) for et, g, v in _bloques(a)]
     salida = 100.0 * a.E_desc / tot
-    fig, ax = plt.subplots(figsize=(10.5, 6.2))
+    fig, ax = plt.subplots(figsize=(ANCHO_INFORME_IN, 6.6))
     top = 100.0                 # borde superior fijo de la banda principal
     r_in = 4.0                  # radio interior de los codos
     y_fin = top - 100.0 - r_in - 10.0   # todas las bandas de pérdida terminan a la misma altura
@@ -123,6 +123,16 @@ def figura_grassmann(a: EP.AnalisisExergetico, carpeta: Path) -> Path:
     ax.set_ylim(y_fin_rotulo - 62.0, top + 12.0)
     ax.set_aspect("equal")
     _estilo(ax)
+    # Los rótulos verticales miden lo mismo en puntos sea cual sea la escala, así que su largo en
+    # unidades de datos depende del ancho de la figura. Se mide el rótulo más bajo ya dibujado y se
+    # ajusta el límite inferior para que termine justo sobre la leyenda (se repite porque, con
+    # aspecto igual, cambiar el límite cambia la escala).
+    rotulos = [t for t in ax.texts if t.get_rotation() == 90]
+    for _ in range(4):
+        fig.canvas.draw()
+        r = fig.canvas.get_renderer()
+        y_min = min(ax.transData.inverted().transform((0, t.get_window_extent(r).y0))[1] for t in rotulos)
+        ax.set_ylim(y_min - 3.0, top + 12.0)
     grupos = []
     for _, g, _ in bloques:
         if g not in grupos:
@@ -136,7 +146,7 @@ def figura_grassmann(a: EP.AnalisisExergetico, carpeta: Path) -> Path:
 def figura_barras(a: EP.AnalisisExergetico, carpeta: Path) -> Path:
     """y_D por equipo (barras) con su eficiencia exergética ε anotada."""
     comps = sorted([c for c in a.componentes if c.D > 1e-6 * a.E_carga], key=lambda c: c.D)
-    fig, ax = plt.subplots(figsize=(9.0, 7.2))
+    fig, ax = plt.subplots(figsize=(ANCHO_INFORME_IN, 6.4))
     yD = [100.0 * a.y_D(c) for c in comps]
     ax.barh(range(len(comps)), yD, color=[COLOR_GRUPO[c.grupo] for c in comps], height=0.7)
     ax.set_xscale("log")
@@ -145,11 +155,11 @@ def figura_barras(a: EP.AnalisisExergetico, carpeta: Path) -> Path:
     xmax = max(yD)
     for i, (c, v) in enumerate(zip(comps, yD)):
         eps = (f"disipativo, + {100 * c.L / a.E_carga:.2f} % al mar".replace(".", ",") if c.disipativo else ("—" if c.eps in (None, 0.0) else f"ε = {c.eps * 100:.1f} %"))
-        ax.text(v * 1.12, i, f"{v:.2f} %   {eps}".replace(".", ","), va="center", fontsize=7.5, color=GRIS_TXT)
+        ax.text(v * 1.12, i, f"{v:.2f} %   {eps}".replace(".", ","), va="center", fontsize=8, color=GRIS_TXT)
     ax.set_yticks(range(len(comps)))
     ax.set_yticklabels([c.nombre for c in comps], fontsize=8)
     ax.set_xlim(min(yD) / 1.5, xmax * 12)
-    ax.set_xlabel("Destrucción de exergía y_D = Ex_D / Ex_F,tot [%] (escala logarítmica)")
+    ax.set_xlabel("Destrucción de exergía y_D = Ex_D / Ex_F,tot [%]\n(escala logarítmica)")
     ax.grid(color=GRIS_GRID, lw=0.8, axis="x")
     ax.set_axisbelow(True)
     for s in ("top", "right"):
@@ -200,7 +210,9 @@ def generar(carpeta: Path, carpeta_tablas: Path | None = None) -> list[Path]:
             "El condensador es disipativo (sin producto); Ex_L es la exergía que se lleva el mar. ε total = η_RT.")
     tablas = escribir_ambas(carpeta_tablas or carpeta.parent / "tablas", "h2_T2_4_exergia", filas(a), COLUMNAS,
                             "Análisis exergético componente a componente (T2.4)", nota, ancho=True)
-    return [figura_grassmann(a, carpeta), figura_barras(a, carpeta)] + tablas
+    with estilo_informe():
+        figs = [figura_grassmann(a, carpeta), figura_barras(a, carpeta)]
+    return figs + tablas
 
 
 # ================================ T2.5: evitable / inevitable ==================================
@@ -217,7 +229,7 @@ COLUMNAS_EV = [
 
 def figura_evitable(div, a: EP.AnalisisExergetico, carpeta: Path) -> Path:
     """Barras apiladas: destrucción inevitable y evitable de cada equipo dominante (% de la carga)."""
-    fig, axs = plt.subplots(1, 2, figsize=(10.0, 3.6), gridspec_kw={"width_ratios": [1.0, 1.0]})
+    fig, axs = plt.subplots(2, 1, figsize=(ANCHO_INFORME_IN, 4.6), gridspec_kw={"height_ratios": [1.0, 2.0]})
     # Las resistencias son un orden de magnitud mayores: panel propio para que GV y BP se lean.
     for ax, sel in zip(axs, (["Resistencias"], ["Generador de vapor", "Turbina BP"])):
         ds = [d for d in div if d.nombre in sel]
@@ -240,7 +252,7 @@ def figura_evitable(div, a: EP.AnalisisExergetico, carpeta: Path) -> Path:
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
         ax.tick_params(colors=GRIS_TXT)
-    leyenda(axs[0], ncol=2)
+    leyenda(axs[1], ncol=2)
     return guardar(fig, carpeta / "h2_T2_5_evitable.png")
 
 
@@ -257,4 +269,6 @@ def generar_evitable(carpeta: Path, carpeta_tablas: Path | None = None) -> list[
             "condiciones inevitables. Un ciclo a 100 % de admisión, mar 13,5 °C.")
     tablas = escribir_ambas(carpeta_tablas or carpeta.parent / "tablas", "h2_T2_5_evitable", filas_ev, COLUMNAS_EV,
                             "Destrucción evitable e inevitable de los equipos dominantes (T2.5)", nota, ancho=True)
-    return [figura_evitable(div, a, carpeta)] + tablas
+    with estilo_informe():
+        figs = [figura_evitable(div, a, carpeta)]
+    return figs + tablas
