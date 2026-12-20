@@ -198,6 +198,17 @@ TITULOS_SUPUESTOS = {
     "sal_solar": "Sal solar: modelo adoptado (C5)",
     "sal_solar_fuentes": "Sal solar: rango de validez de las fuentes de contraste (C5)",
     "bomba_calor_C6": "Fluido de la bomba de calor: criterios del barrido (C6)",
+    "generador_vapor_sal": "Generador de vapor sal-agua de descarga (T2.1)",
+    "almacen_bajo": "Almacén bajo de agua presurizada en descarga (T2.1)",
+    "descarga": "Punto de descarga de diseño (T2.1)",
+    "bomba_calor": "Bomba de calor de carga en cascada (T2.2)",
+    "almacen_sal": "Tanques de sal (T2.2)",
+    "bombas_sal": "Bombas de sal (T2.2)",
+    "bomba_mar_BC": "Bomba de agua de mar del evaporador de la bomba de calor (T2.2)",
+    "exergia_planta": "Análisis exergético de la batería completa (T2.4)",
+    "exergia_evitable": "Condiciones inevitables de los equipos dominantes (T2.5)",
+    "mar_estacional": "Variación estacional del agua de mar (T2.6)",
+    "operacion_anual": "Despacho horario anual de la batería (T2.6)",
 }
 
 # Unidad deducida del sufijo de la clave (convención del archivo: la unidad va al final del nombre).

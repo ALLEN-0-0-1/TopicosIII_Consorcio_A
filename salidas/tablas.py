@@ -43,7 +43,9 @@ def formatear(valor, col: Columna) -> str:
     x = float(valor) * col.escala
     if x != x:  # NaN: el repositorio prohíbe NaN, así que llegar aquí es un error de quien llama
         raise ValueError(f"Valor NaN en la columna {col.encabezado}")
-    return f"{x:.{col.decimales}f}".replace(".", ",")
+    texto = f"{x:.{col.decimales}f}".replace(".", ",")
+    # "-0,00" (un valor negativo que redondea a cero) se muestra como "0,00"
+    return texto[1:] if texto.startswith("-") and not texto.strip("-0,") else texto
 
 
 def escribir_tabla(ruta: Path, filas: Iterable[dict], columnas: list[Columna]) -> Path:

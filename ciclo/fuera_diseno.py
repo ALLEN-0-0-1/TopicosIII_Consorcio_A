@@ -88,6 +88,28 @@ class ParamTurbina:
         return replace(self, **cambios)
 
 
+@dataclass(frozen=True)
+class OperacionTren:
+    """Cómo opera el tren de regeneración fuera de diseño (agregado en T2.1, Hito 2).
+
+    apagadas: extracciones desconectadas (subconjunto de E1..E7). Las posiciones son fijas (Sección 3
+        del enunciado): una extracción se puede cerrar, no mover. Un calentador cerrado (CAP o CBP)
+        queda desviado por el lado agua: no calienta, y los drenajes que le llegan de arriba pasan a
+        la carcasa siguiente. Si se cierra E4, el desaireador no recibe vapor y la fuente externa
+        (almacén bajo) calienta el condensado lo justo para que el DA cierre su balance.
+    T_precal_CAP3: si no es None, temperatura [K] hasta la que la fuente externa precalienta el
+        agua de alimentación entre la BAA y el CAP3 (decisión C8: parte del CAP3).
+    Con los valores por omisión el tren es exactamente el de T1.4.
+    """
+    apagadas: frozenset = frozenset()
+    T_precal_CAP3: float | None = None
+
+    def __post_init__(self):
+        validas = {"E1", "E2", "E3", "E4", "E5", "E6", "E7"}
+        if not set(self.apagadas) <= validas:
+            raise ValueError(f"Extracciones desconocidas: {set(self.apagadas) - validas}")
+
+
 # ---------------------------------------------------------------------------
 # Resultado de una pasada / de un punto de operación
 # ---------------------------------------------------------------------------
@@ -116,6 +138,11 @@ class Punto:
     humedad_escape: float            # en el ELEP (salida de la última rueda)
     iteraciones: int = 0
     avisos: list[str] = field(default_factory=list)
+    Q_externo: float = 0.0           # W, calor de la fuente externa al tren (almacén bajo, T2.1)
+    op: "OperacionTren | None" = None
+    # Corrientes internas del tren (estados y caudales en kg/kg de vapor vivo) para el análisis
+    # exergético componente a componente (T2.4). No cambian ningún resultado.
+    corrientes: dict = field(default_factory=dict)
 
     @property
     def eta_ciclo(self) -> float:
@@ -150,7 +177,8 @@ def _dhs(e_in: Estado, p_out: float) -> float:
 
 
 def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: float,
-            e_adm: Estado, p_caldera: float, ref: Referencia | None, modo: str) -> Punto:
+            e_adm: Estado, p_caldera: float, ref: Referencia | None, modo: str,
+            op: OperacionTren | None = None) -> Punto:
     """Con las presiones dadas resuelve expansión, calentadores, caudales y potencias."""
     k_ext = 1.0 - cfg.dp_ext_frac
     eta_b = _eta_base(cfg, par)
@@ -175,26 +203,55 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
     e_escMP, _ = agua.expansion(e_E3, p["E4"], eta["MP2"])
 
     # --- Tren AP (igual que T1.2, pero las temperaturas salen de las presiones) -----------------
-    p_car1, p_car2, p_car3 = k_ext * p["E1"], k_ext * p["crh"], k_ext * p["E3"]
+    # Generalizado en T2.1: cada calentador puede estar desconectado (op.apagadas) y el almacén bajo
+    # puede precalentar el agua de alimentación antes del CAP3 (op.T_precal_CAP3). Con op vacío el
+    # resultado es idéntico al de T1.4 (lo verifican las pruebas).
+    op = op or OperacionTren()
     p_DA = k_ext * p["E4"]
     m_frac = m_vivo / ref.diseno.m_vivo if ref else 1.0
     p_BAA = (p_caldera + (cfg.p_BAA - cfg.p_vivo) * m_frac**2) if ref else cfg.p_BAA
     e_DA = agua.desde_px(p_DA, 0.0)
     e_BAA, w_BAA = agua.bombeo(e_DA, p_BAA, cfg.eta_BAA)
-    T1 = agua.T_sat(p_car1) - cfg.TTD_AP
-    T2 = agua.T_sat(p_car2) - cfg.TTD_AP
-    T3 = agua.T_sat(p_car3) - cfg.TTD_AP
-    a1_out, a2_out, a3_out = (_liquido(p_BAA, T) for T in (T1, T2, T3))
-    a3_in = e_BAA
-    if not a3_in.T < T3 < T2 < T1:
-        raise PropiedadError("Temperaturas del tren AP no crecientes: "
-                             f"{a3_in.T:.1f} < {T3:.1f} < {T2:.1f} < {T1:.1f} K no se cumple")
-    d1 = _liquido(p_car1, a2_out.T + cfg.DCA)
-    d2 = _liquido(p_car2, a3_out.T + cfg.DCA)
-    d3 = _liquido(p_car3, a3_in.T + cfg.DCA)
-    y1 = (a1_out.h - a2_out.h) / (e_E1.h - d1.h)
-    y2 = ((a2_out.h - a3_out.h) - y1 * (d1.h - d2.h)) / (e_crh.h - d2.h)
-    y3 = ((a3_out.h - a3_in.h) - (y1 + y2) * (d2.h - d3.h)) / (e_E3.h - d3.h)
+    q_ext = 0.0                       # J/kg vv entregados por la fuente externa (almacén bajo)
+    a_in = e_BAA
+    if op.T_precal_CAP3 is not None:
+        if op.T_precal_CAP3 <= e_BAA.T:
+            raise PropiedadError(f"El precalentamiento externo ({op.T_precal_CAP3:.1f} K) no supera "
+                                 f"la salida de la BAA ({e_BAA.T:.1f} K)")
+        a_pre = _liquido(p_BAA, op.T_precal_CAP3)
+        q_ext += a_pre.h - e_BAA.h    # todo el agua de alimentación (1 kg/kg vv) pasa por él
+        a_in = a_pre
+    tren_AP = (("E3", e_E3, k_ext * p["E3"]), ("E2", e_crh, k_ext * p["crh"]),
+               ("E1", e_E1, k_ext * p["E1"]))                     # de abajo hacia arriba
+    ent_AP, sal_AP = {}, {}
+    agua_prev = a_in
+    for clave, _, p_car in tren_AP:
+        ent_AP[clave] = agua_prev
+        if clave in op.apagadas:      # calentador desviado por el lado agua: no calienta
+            sal_AP[clave] = agua_prev
+        else:
+            T_sal = agua.T_sat(p_car) - cfg.TTD_AP
+            if not T_sal > agua_prev.T:
+                raise PropiedadError(f"Temperaturas del tren AP no crecientes en {clave}: "
+                                     f"{agua_prev.T:.1f} K -> {T_sal:.1f} K")
+            sal_AP[clave] = _liquido(p_BAA, T_sal)
+        agua_prev = sal_AP[clave]
+    a1_out = agua_prev
+    # Extracciones de arriba hacia abajo con drenajes en cascada. Un calentador desconectado no
+    # recibe vapor; los drenajes que le llegan pasan (con su entalpía) a la carcasa siguiente.
+    y_AP: dict[str, float] = {}
+    dren_AP: dict[str, Estado] = {}   # drenaje que sale de cada carcasa
+    D_AP, h_D_AP = 0.0, 0.0           # caudal de drenaje acumulado y su entalpía
+    for clave, e_ext, p_car in reversed(tren_AP):
+        if clave in op.apagadas:
+            y_AP[clave] = 0.0
+            continue
+        d = _liquido(p_car, ent_AP[clave].T + cfg.DCA)
+        dren_AP[clave] = d
+        y_AP[clave] = ((sal_AP[clave].h - ent_AP[clave].h) - D_AP * (h_D_AP - d.h)) / (e_ext.h - d.h)
+        D_AP += y_AP[clave]
+        h_D_AP = d.h
+    y1, y2, y3 = y_AP["E1"], y_AP["E2"], y_AP["E3"]
     m_rh = 1.0 - cfg.f_sellos - y1 - y2
     m_escMP = m_rh - y3
     f_cruce = cfg.f_sellos * (1.0 - cfg.frac_sellos_CVS)
@@ -218,28 +275,61 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
     e_E5, e_E6, e_E7 = estados_bp["E5"], estados_bp["E6"], estados_bp["E7"]
 
     # --- Tren BP + DA + CVS (punto fijo del CVS, como en T1.2) -----------------------------------
-    p_car5, p_car6, p_car7 = (k_ext * p[c] for c in ("E5", "E6", "E7"))
+    p_car_BP = {c: k_ext * p[c] for c in ("E5", "E6", "E7")}
+    est_BP = {"E5": e_E5, "E6": e_E6, "E7": e_E7}
     e_pozo = agua.desde_px(p["cond"], 0.0)
     e_BC, w_BC = agua.bombeo(e_pozo, cfg.p_BC, cfg.eta_BC)
     if p_DA >= cfg.p_BC:
         raise PropiedadError("La bomba de condensado no alcanza la presión del desaireador")
-    T5, T6, T7 = (agua.T_sat(pc) - cfg.TTD_BP for pc in (p_car5, p_car6, p_car7))
-    c7_out, c6_out, c5_out = (_liquido(cfg.p_BC, T) for T in (T7, T6, T5))
-    yAP = y1 + y2 + y3
-    y4 = (e_DA.h - yAP * d3.h - (1.0 - yAP) * c5_out.h) / (e_E4.h - c5_out.h)
-    m_c = 1.0 - yAP - y4
+    yAP = D_AP
     d_cvs = _liquido(agua.p_sat(e_BC.T + cfg.DCA), e_BC.T + cfg.DCA)
     T_cvs = e_BC.T
     for _ in range(MAX_ITER):
-        c7_in = _liquido(cfg.p_BC, T_cvs)
-        if not c7_in.T < T7 < T6 < T5 < e_DA.T:
-            raise PropiedadError("Temperaturas del tren BP no crecientes (¿extracción BP bajo la salida del CVS?)")
-        d5 = _liquido(p_car5, c6_out.T + cfg.DCA)
-        d6 = _liquido(p_car6, c7_out.T + cfg.DCA)
-        d7 = _liquido(p_car7, c7_in.T + cfg.DCA)
-        y5 = m_c * (c5_out.h - c6_out.h) / (e_E5.h - d5.h)
-        y6 = (m_c * (c6_out.h - c7_out.h) - y5 * (d5.h - d6.h)) / (e_E6.h - d6.h)
-        y7 = (m_c * (c7_out.h - c7_in.h) - (y5 + y6) * (d6.h - d7.h)) / (e_E7.h - d7.h)
+        # Lado agua de abajo hacia arriba: CVS -> CBP7 -> CBP6 -> CBP5
+        agua_prev = _liquido(cfg.p_BC, T_cvs)
+        ent_BP, sal_BP = {}, {}
+        for clave in ("E7", "E6", "E5"):
+            ent_BP[clave] = agua_prev
+            if clave in op.apagadas:
+                sal_BP[clave] = agua_prev
+            else:
+                T_sal = agua.T_sat(p_car_BP[clave]) - cfg.TTD_BP
+                if not T_sal > agua_prev.T:
+                    raise PropiedadError(f"Temperaturas del tren BP no crecientes en {clave} "
+                                         "(¿extracción BP bajo la salida del CVS?)")
+                sal_BP[clave] = _liquido(cfg.p_BC, T_sal)
+            agua_prev = sal_BP[clave]
+        c_sal_BP = agua_prev          # condensado que sale del tren BP hacia el DA
+        # Desaireador (abierto): recibe drenajes AP, condensado y, si está conectado, vapor de E4.
+        if "E4" in op.apagadas:
+            # Sin vapor: la fuente externa calienta el condensado justo lo necesario para que el DA
+            # cierre su balance (la mezcla sale como líquido saturado a p_DA).
+            y4 = 0.0
+            m_c = 1.0 - yAP
+            h_c_DA = (e_DA.h - yAP * h_D_AP) / m_c
+            if h_c_DA < c_sal_BP.h:
+                raise PropiedadError("Sin vapor de E4 el DA igual se sobrecalienta con los drenajes AP")
+            q_ext_DA = m_c * (h_c_DA - c_sal_BP.h)
+        else:
+            if not c_sal_BP.T < e_DA.T:
+                raise PropiedadError("El condensado llega al DA más caliente que su saturación")
+            y4 = (e_DA.h - yAP * h_D_AP - (1.0 - yAP) * c_sal_BP.h) / (e_E4.h - c_sal_BP.h)
+            m_c = 1.0 - yAP - y4
+            q_ext_DA = 0.0
+        # Extracciones BP de arriba hacia abajo con drenajes en cascada hacia el condensador
+        y_BP: dict[str, float] = {}
+        dren_BP: dict[str, Estado] = {}
+        D_BP, h_D_BP = 0.0, 0.0
+        for clave in ("E5", "E6", "E7"):
+            if clave in op.apagadas:
+                y_BP[clave] = 0.0
+                continue
+            d = _liquido(p_car_BP[clave], ent_BP[clave].T + cfg.DCA)
+            dren_BP[clave] = d
+            y_BP[clave] = ((m_c * (sal_BP[clave].h - ent_BP[clave].h) - D_BP * (h_D_BP - d.h))
+                           / (est_BP[clave].h - d.h))
+            D_BP += y_BP[clave]
+            h_D_BP = d.h
         h_cvs = e_BC.h + f_cvs * (e_adm.h - d_cvs.h) / m_c
         T_nuevo = agua.desde_ph(cfg.p_BC, h_cvs).T
         if abs(T_nuevo - T_cvs) < 1e-7:
@@ -248,8 +338,11 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
         T_cvs = T_nuevo
     else:
         raise PropiedadError("El punto fijo del CVS no convergió")
+    q_ext += q_ext_DA
+    y5, y6, y7 = y_BP["E5"], y_BP["E6"], y_BP["E7"]
     y = {"E1": y1, "E2": y2, "E3": y3, "E4": y4, "E5": y5, "E6": y6, "E7": y7}
-    if min(y.values()) <= 0:
+    activas = [v for k, v in y.items() if k not in op.apagadas]
+    if activas and min(activas) <= 0:
         raise PropiedadError(f"Extracción no positiva fuera de diseño: {y}")
 
     # --- Turbina de la BAA -------------------------------------------------------------------
@@ -289,20 +382,29 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
     # Calor al vapor: desde el agua de alimentación hasta la salida de caldera, más el recalentador.
     # En estrangulamiento la caldera entrega a p_caldera con la misma h que llega a la admisión.
     q_vap = (e_adm.h - a1_out.h) + m_rh * (e_rh.h - e_crh.h)
-    q_cond = (mg["BP4"] * (e_esc.h - e_pozo.h) + (y5 + y6 + y7) * (d7.h - e_pozo.h)
+    q_cond = (mg["BP4"] * (e_esc.h - e_pozo.h) + D_BP * (h_D_BP - e_pozo.h)
               + f_cvs * (d_cvs.h - e_pozo.h) + y_TBAA * (e_TBAA.h - e_pozo.h))
     w_TBAA = y_TBAA * (e_E4.h - e_TBAA.h)
-    err = (q_vap + w_b - w_t - w_TBAA - q_cond) / q_vap
+    err = (q_vap + q_ext + w_b - w_t - w_TBAA - q_cond) / q_vap
 
     estados = {"adm": e_adm, "E1": e_E1, "crh": e_crh, "rh": e_rh, "E3": e_E3, "escape_MP": e_escMP,
                "E4": e_E4, "E5": e_E5, "E6": e_E6, "E7": e_E7, "ELEP": e_ELEP, "escape_BP": e_esc,
-               "agua_alimentacion": a1_out, "pozo": e_pozo, "escape_TBAA": e_TBAA}
+               "agua_alimentacion": a1_out, "pozo": e_pozo, "escape_TBAA": e_TBAA,
+               "salida_BAA": e_BAA}
+    corrientes = {
+        "ent_AP": ent_AP, "sal_AP": sal_AP, "dren_AP": dren_AP, "precal": a_in,
+        "ent_BP": ent_BP, "sal_BP": sal_BP, "dren_BP": dren_BP, "c_sal_BP": c_sal_BP, "DA": e_DA,
+        "salida_BC": e_BC, "salida_CVS": agua.desde_ph(cfg.p_BC, h_cvs), "dren_CVS": d_cvs,
+        "m_c": m_c, "f_cruce": f_cruce, "f_cvs": f_cvs, "D_AP": D_AP, "D_BP": D_BP,
+        "q_ext_DA": q_ext_DA, "w_BC": w_BC, "w_BAA": w_BAA,
+    }
     return Punto(modo=modo, m_vivo=m_vivo, p=dict(p), p_caldera=p_caldera, estados=estados,
                  m_grupo={g: v * m_vivo for g, v in mg.items()}, eta_grupo=eta, dhs_grupo=dhs, y=y,
                  y_TBAA=y_TBAA, W_turbina=w_t * m_vivo, P_bruta=cfg.eta_gen * w_t * m_vivo,
                  Q_vapor=q_vap * m_vivo, Q_cond=q_cond * m_vivo, W_bombas=w_b * m_vivo,
                  error_balance=err, T_agua_alim=a1_out.T, V_escape=V_an * par.escape.area_total,
-                 V_an=V_an, EL=EL, humedad_escape=e_ELEP.humedad)
+                 V_an=V_an, EL=EL, humedad_escape=e_ELEP.humedad, Q_externo=q_ext * m_vivo, op=op,
+                 corrientes=corrientes)
 
 
 # ---------------------------------------------------------------------------
@@ -422,13 +524,17 @@ def _p_in_stodola(G: GrupoStodola, m: float, p_out: float, estado_de_p, p_ini: f
 
 
 def resolver_fuera_diseno(ref: Referencia, m_frac: float, modo: str = "deslizante",
-                          p_cond: float | None = None, perturbar_arranque: float = 0.0) -> Punto:
+                          p_cond: float | None = None, perturbar_arranque: float = 0.0,
+                          op: OperacionTren | None = None) -> Punto:
     """Punto de operación con caudal de admisión m_frac·ṁ0 y presión de condensación p_cond.
 
     Devuelve el punto con avisos si se violan restricciones de la máquina (no lanza error: T1.6
     necesita explorar los bordes). Lanza PropiedadError si la física no tiene solución.
     perturbar_arranque: multiplica las presiones iniciales por (1 + este valor) para probar que el
     solver converge al mismo punto aunque parta lejos (lo usan las pruebas).
+    op: operación del tren (extracciones cerradas, fuente externa); None = tren de T1.4.
+    Las temperaturas de vapor vivo y recalentado son las de ref.cfg: para otra admisión se usa
+    con_temperaturas(ref, ...), que no cambia las constantes de Stodola (la máquina es la misma).
     """
     if modo not in MODOS:
         raise ValueError(f"modo desconocido: {modo} (usa {MODOS})")
@@ -441,7 +547,7 @@ def resolver_fuera_diseno(ref: Referencia, m_frac: float, modo: str = "deslizant
     G = ref.grupos
     for it in range(1, MAX_ITER + 1):
         e_adm, p_cald = _estado_admision(cfg, p["adm"], modo)
-        pt = _pasada(cfg, par, p, m, e_adm, p_cald, ref, modo)
+        pt = _pasada(cfg, par, p, m, e_adm, p_cald, ref, modo, op)
         e, mg = pt.estados, pt.m_grupo
         h = {k: e[k].h for k in ("E1", "E3", "E4", "E5", "E6", "E7")}
         n = {"cond": p_cond}
@@ -460,11 +566,22 @@ def resolver_fuera_diseno(ref: Referencia, m_frac: float, modo: str = "deslizant
         p.update({c: n[c] for c in CLAVES_P})
         if cambio < TOL_P:
             e_adm, p_cald = _estado_admision(cfg, p["adm"], modo)
-            pt = _pasada(cfg, par, p, m, e_adm, p_cald, ref, modo)
+            pt = _pasada(cfg, par, p, m, e_adm, p_cald, ref, modo, op)
             pt.iteraciones = it
             pt.avisos = _avisos(ref, pt)
             return pt
     raise PropiedadError(f"El solver fuera de diseño no convergió en {MAX_ITER} iteraciones (m_frac={m_frac})")
+
+
+def con_temperaturas(ref: Referencia, T_vivo: float | None = None, T_rh: float | None = None) -> Referencia:
+    """La misma turbina (constantes de Stodola, saltos y η de diseño) con otra T de admisión o de
+    recalentado. Solo cambian las temperaturas que controla el generador de vapor (H1)."""
+    cambios = {}
+    if T_vivo is not None:
+        cambios["T_vivo"] = T_vivo
+    if T_rh is not None:
+        cambios["T_rh"] = T_rh
+    return replace(ref, cfg=ref.cfg.con(**cambios)) if cambios else ref
 
 
 def _avisos(ref: Referencia, pt: Punto) -> list[str]:
