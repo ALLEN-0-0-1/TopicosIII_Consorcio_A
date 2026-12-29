@@ -75,12 +75,13 @@ def _recuperador(nombre, Q, cal, fri, p) -> Recuperador:
     return Recuperador(nombre, Q, cal, fri, p, A, C)
 
 
-def recuperar_purga(pt, cfg, gv: GV.PerfilGV, betas: dict[str, float], eco: O.Economia | None = None
-                    ) -> RecuperacionPurga:
+def recuperar_purga(pt, cfg, gv: GV.PerfilGV, betas: dict[str, float], eco: O.Economia | None = None,
+                    con_alimentacion: bool = True) -> RecuperacionPurga:
     """Red de recuperación de la purga y del circuito del generador, y lo que vale.
 
     betas: potencia que se gana por W que deja de entregar cada extracción (T3.1). El valor se calcula con
-    lo que la planta gana de verdad: la reposición no la calentaba la sal, sino el vapor de extracción."""
+    lo que la planta gana de verdad: la reposición no la calentaba la sal, sino el vapor de extracción.
+    con_alimentacion: False quita el equipo purga -> alimentación (evolución de la red, T3.3)."""
     eco = O.Economia.base() if eco is None else eco
     r = lambda k: supuesto("tratamiento_agua", k)  # noqa: E731
     a = lambda k: supuesto("auxiliares_calor", k) + K0  # noqa: E731
@@ -100,20 +101,21 @@ def recuperar_purga(pt, cfg, gv: GV.PerfilGV, betas: dict[str, float], eco: O.Ec
     # 2 y 3. La purga entrega primero su tramo más caliente al agua de alimentación que la repone.
     f = agua.desde_px(gv.p_domo, 0.0)
     h_ba, h_al = e["salida_BAA"].h, e["agua_alimentacion"].h
-    Q3 = m_pur * (h_al - h_ba)
+    Q3 = m_pur * (h_al - h_ba) if con_alimentacion else 0.0
     x = agua.desde_ph(gv.p_domo, f.h - Q3 / m_pur)
     T_da = c["DA"].T - dT
     Q2 = m_rep * (h(T_da) - h(Tg))
     y = agua.desde_ph(gv.p_domo, x.h - Q2 / m_pur)
     eq = [_recuperador("Generador a reposición", Q1, (a("T_ref_generador_ent_C"), Tg_sal), (T1, Tg), p_BC),
-          _recuperador("Purga a reposición", Q2, (x.T, y.T), (Tg, T_da), gv.p_domo),
-          _recuperador("Purga a alimentación", Q3, (f.T, x.T), (e["salida_BAA"].T, e["agua_alimentacion"].T),
-                       max(gv.p_domo, p_BAA))]
+          _recuperador("Purga a reposición", Q2, (x.T, y.T), (Tg, T_da), gv.p_domo)]
+    if con_alimentacion:
+        eq.append(_recuperador("Purga a alimentación", Q3, (f.T, x.T), (e["salida_BAA"].T, e["agua_alimentacion"].T),
+                               max(gv.p_domo, p_BAA)))
     fin = agua.desde_pT(gv.p_domo, r("T_purga_final_C") + K0)
     # La reposición entraba al desaireador (E4). La alimentación extra subía por CAP3, CAP2 y CAP1: se
     # reparte según el salto de entalpía de cada uno.
     dP = betas["E4"] * (Q1 + Q2)
-    for k in ("E1", "E2", "E3"):
+    for k in ("E1", "E2", "E3") if con_alimentacion else ():
         dP += betas[k] * m_pur * (c["sal_AP"][k].h - c["ent_AP"][k].h)
     ahorro = dP * eco.horas * 3600.0 * eco.p_venta
     return RecuperacionPurga(eq, Q_gen + m_pur * (f.h - fin.h), dP, ahorro, eco.CRF * sum(i.inversion for i in eq))

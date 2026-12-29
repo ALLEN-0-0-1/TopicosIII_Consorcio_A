@@ -189,6 +189,13 @@ def t34_t36_modificaciones(carpeta: Path) -> list[Path]:
     return figuras_modificaciones.generar(carpeta / "figuras", carpeta / "tablas")
 
 
+@figura(3)
+def t33_red(carpeta: Path) -> list[Path]:
+    """T3.3: red de intercambiadores, diagrama de malla, evolución y operabilidad."""
+    from integracion import figuras_red
+    return figuras_red.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
