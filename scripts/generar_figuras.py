@@ -182,6 +182,13 @@ def t32_optimo_dT(carpeta: Path) -> list[Path]:
     return figuras_optimo.generar(carpeta / "figuras", carpeta / "tablas")
 
 
+@figura(3)
+def t34_t36_modificaciones(carpeta: Path) -> list[Path]:
+    """T3.4 y T3.6: colocación de la bomba de calor, principio más/menos y penalización del pliegue."""
+    from integracion import figuras_modificaciones
+    return figuras_modificaciones.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])

@@ -216,6 +216,7 @@ TITULOS_SUPUESTOS = {
     "costo_almacen_sal": "Costo del almacén de sal (T3.2)",
     "coeficientes_gv": "Coeficientes de transferencia del generador de vapor (T3.2)",
     "costo_intercambiador": "Costo de los intercambiadores (T3.2)",
+    "rediseno": "Base del rediseño y modificaciones (T3.4)",
 }
 
 # Unidad deducida del sufijo de la clave (convención del archivo: la unidad va al final del nombre).

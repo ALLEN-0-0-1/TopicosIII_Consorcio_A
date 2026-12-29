@@ -233,3 +233,9 @@ FM_inox_b = { valor = 0.07, fuente = "Mismo factor, exponente de acero inoxidabl
 FM_CrMo_a = { valor = 1.70, fuente = "Factor de material, carcasa y tubos de acero Cr-Mo: economizador y evaporador, con sal hasta ~450 °C (Seider, 3.ª ed., ec. 22.44)", tarea = "T3.2" }
 FM_CrMo_b = { valor = 0.07, fuente = "Mismo factor, exponente de Cr-Mo", tarea = "T3.2" }
 F_modulo = { valor = 3.17, fuente = "Factor de módulo desnudo de Guthrie para tubo y carcasa: instalación, montaje, tuberías e indirectos (Seider, 3.ª ed., cap. 22). POR VERIFICAR en el libro", tarea = "T3.2" }
+
+[rediseno]
+arreglo_gv = { valor = "dividido", fuente = "Generador de vapor con el recalentador en dos tramos: menor costo total anualizado en T3.2. Alternativa: serie, el arreglo del Hito 2", tarea = "T3.4" }
+T_tanque_frio_C = { valor = 300.0, fuente = "Tanque frío del óptimo de T3.2 con el recalentador dividido (ΔT mínimo sal-agua de 11,9 K a 100 % de admisión). Es el mínimo adoptado para la sal", tarea = "T3.4" }
+fraccion_max_extraccion_frac = { valor = 0.90, fuente = "Parte máxima del calor de una extracción que reemplaza la bomba de calor. El 10 % restante mantiene el calentador a presión y en servicio, y en el desaireador aporta el vapor que arrastra los gases (criterio propio)", tarea = "T3.4" }
+U_liquido_liquido_W_m2K = { valor = 1000.0, fuente = "Coeficiente global agua-agua de los recuperadores de la purga y del circuito del generador: extremo bajo del rango típico de 850 a 1700 W/(m²·K) (Incropera, Fundamentos de transferencia de calor, cap. 11). POR VERIFICAR en el libro", tarea = "T3.4" }
