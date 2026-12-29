@@ -167,6 +167,14 @@ def t26_operacion_anual(carpeta: Path) -> list[Path]:
     return figuras_operacion.generar(carpeta / "figuras", carpeta / "tablas")
 
 
+# --- Hito 3 ------------------------------------------------------------------
+@figura(3)
+def t31_pinch(carpeta: Path) -> list[Path]:
+    """T3.1: tabla de problema, curvas compuestas y gran compuesta; extracciones como servicios."""
+    from integracion import figuras_pinch
+    return figuras_pinch.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])

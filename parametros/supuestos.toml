@@ -175,3 +175,21 @@ dia_maximo = { valor = 45.0, fuente = "Día del año (desde el 1 de enero) del m
 barra_precios = { valor = "LAGUNILLAS____220", fuente = "Costo marginal real definitivo de la barra Lagunillas 220 kV (CEN, Antecedentes Costo Marginal Real, 2025), promedio horario de los valores cada 15 min. Es la barra de 220 kV más cercana a la central según el modelo de red en DIgSILENT PowerFactory; su costo marginal coincide con el de la barra BOCAMINA_II___220 en 8632 de 8697 horas de 2025 (en la práctica, el mismo nodo de precio)", tarea = "T2.6" }
 penalizacion_carga_usd_mwh = { valor = 0.01, fuente = "Costo ficticio pequeño por MWh cargado para que el despacho no cargue en horas de precio cero sin necesidad (no cambia el resultado económico en más de 0,01 USD/MWh)", tarea = "T2.6" }
 limite_tiempo_s = { valor = 600.0, fuente = "Tiempo máximo del MILP (HiGHS) para un año horario; con brecha relativa 1e-4", tarea = "T2.6" }
+
+[integracion]
+# Contribución de cada corriente a la diferencia mínima de temperatura del pinch (T3.1). La diferencia
+# exigida entre dos corrientes es la suma de sus contribuciones.
+contribucion_tren_AP_K = { valor = 0.0, fuente = "Tren AP y desaireador existentes: el TTD de diseño es -1,7 K (sección [calentadores]) y el desaireador es de contacto directo, así que el agua alcanza la temperatura de saturación del vapor. Con 0 K el objetivo no exige a los equipos existentes más diferencia que la que tienen", tarea = "T3.1" }
+contribucion_tren_BP_K = { valor = 1.4, fuente = "Tren BP existente: la mitad del TTD de diseño de 2,8 K (sección [calentadores], HEI). La suma vapor + condensado da los 2,8 K del equipo real", tarea = "T3.1" }
+contribucion_nuevos_K = { valor = 5.0, fuente = "Equipos nuevos (generador de vapor, almacén bajo, purga): 5 K por corriente, coherente con los 10 K adoptados en el generador de vapor en T2.1. Valor de partida: lo optimiza T3.2", tarea = "T3.1" }
+calor_prueba_MW = { valor = 10.0, fuente = "Calor externo que se entrega en cada calentador, uno a la vez, para medir cuánta potencia cuesta su extracción (segunda pasada). Es igual para todos, para que la comparación sea justa, y cabe en la extracción más pequeña (E1, ~16 MW). Solo es un valor de comparación", tarea = "T3.1" }
+
+[tratamiento_agua]
+reposicion_frac = { valor = 0.015, fuente = "Agua desmineralizada de reposición como fracción del agua de alimentación: 1-2 % en ciclos con domo (Caravaggio, Plant Steam/Water Cycle Make-up, Ultrapure Water, https://www.ultrapurewater.com/articles/misc/part-1-plant-steam-water-cycle-make-up). Se usa el punto medio. El balance del ciclo de T1.2-T2.2 no la incluye: aquí se agrega como corriente adicional", tarea = "T3.1" }
+purga_frac = { valor = 0.010, fuente = "Purga continua del domo como fracción del agua de alimentación: 1 % (criterio propio, dentro del 1,5 % de reposición; el 0,5 % restante son fugas, muestreo y venteos que no se recuperan). POR VERIFICAR con una guía de química de ciclo", tarea = "T3.1" }
+T_reposicion_C = { valor = 13.5, fuente = "Temperatura del agua de reposición: la media anual del sitio, igual a la del mar (Tabla 1) y al estado muerto. Criterio propio", tarea = "T3.1" }
+T_purga_final_C = { valor = 40.0, fuente = "Temperatura a la que la purga se entrega a la planta de tratamiento: ~40 °C, para no dañar resinas y membranas (orden de magnitud, criterio propio)", tarea = "T3.1" }
+
+[auxiliares_calor]
+T_ref_generador_ent_C = { valor = 45.0, fuente = "Circuito cerrado de refrigeración del generador y del aceite: retorna caliente a ~45 °C (orden de magnitud, criterio propio). El calor es la pérdida del generador del balance, (1 - η) por el trabajo en el eje", tarea = "T3.1" }
+T_ref_generador_sal_C = { valor = 35.0, fuente = "Ídem: el circuito cerrado se enfría hasta ~35 °C (orden de magnitud, criterio propio)", tarea = "T3.1" }

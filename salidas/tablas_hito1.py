@@ -209,6 +209,9 @@ TITULOS_SUPUESTOS = {
     "exergia_evitable": "Condiciones inevitables de los equipos dominantes (T2.5)",
     "mar_estacional": "Variación estacional del agua de mar (T2.6)",
     "operacion_anual": "Despacho horario anual de la batería (T2.6)",
+    "integracion": "Integración energética: contribuciones a ΔT_mín (T3.1)",
+    "tratamiento_agua": "Reposición y purga de agua del ciclo (T3.1)",
+    "auxiliares_calor": "Refrigeración del generador y auxiliares (T3.1)",
 }
 
 # Unidad deducida del sufijo de la clave (convención del archivo: la unidad va al final del nombre).
