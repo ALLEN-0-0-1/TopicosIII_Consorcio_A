@@ -196,6 +196,13 @@ def t33_red(carpeta: Path) -> list[Path]:
     return figuras_red.generar(carpeta / "figuras", carpeta / "tablas")
 
 
+@figura(3)
+def t35_t37_rediseno(carpeta: Path) -> list[Path]:
+    """T3.5 y T3.7: pinch exergético, contraste con la red diseñada y planta antes/después."""
+    from integracion import figuras_rediseno
+    return figuras_rediseno.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
