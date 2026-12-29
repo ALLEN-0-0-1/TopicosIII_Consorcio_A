@@ -2,6 +2,9 @@
 
 h3_T3_4a_colocacion      η_RT y potencia según dónde entrega la bomba de calor
 h3_T3_4_colocacion       datos de la figura, con el salto del mar y la admisión que lo cumple
+h3_T3_4b_valor           lo que vale al año contra lo que cuestan sus equipos
+h3_T3_4_valor            datos de la figura b
+h3_T3_4_valor_sensibilidad  resultado neto con otros costos y otros ciclos
 h3_T3_4_modificaciones   dos modificaciones según el principio más/menos
 h3_T3_4_recuperadores    red de recuperación de la purga y del generador
 h3_T3_6a_pliegue         gran compuesta con tres colocaciones de la bomba de calor
@@ -26,7 +29,9 @@ from integracion import colocacion as L  # noqa: E402
 from integracion import corrientes as C  # noqa: E402
 from integracion import modificaciones as M  # noqa: E402
 from integracion import pinch as P  # noqa: E402
+from integracion import optimo_dT as O  # noqa: E402
 from integracion import servicios as S  # noqa: E402
+from integracion import valor_bomba_calor as V  # noqa: E402
 from integracion.figuras_pinch import AZUL, GRIS, NARANJO, ROJO, _coma, _estilo  # noqa: E402
 from parametros import dato, supuesto  # noqa: E402
 from salidas.figuras import ANCHO_INFORME_IN, estilo_informe, guardar, leyenda  # noqa: E402
@@ -45,11 +50,24 @@ class Caso:
     purga: M.RecuperacionPurga
     objetivo_purga: float                  # W de servicio caliente que ahorra el objetivo del pinch
     division: M.DivisionRecalentador
+    valores: list[V.Valor]
+    sensibilidad: list[tuple[str, list[V.Valor]]]
 
 
 def _evaluar(claves):
     ref, cond = EP.base()
     return L.evaluar(ref, cond, claves)
+
+
+def sensibilidad_valor(col: list[L.ResultadoColocacion]) -> list[tuple[str, list[V.Valor]]]:
+    b = O.Economia.base
+    ciclos = int(dato("consorcio_a", "almacenamiento", "ciclos_por_ano_min"))
+    h = ciclos * dato("consorcio_a", "almacenamiento", "horas_descarga_nominal_h")
+    bajo = supuesto("costo_bomba_calor", "maquina_min_eur_kW")
+    casos = (("Caso base", b(), None), ("Máquina al costo más bajo publicado", b(), bajo), ("Tasa 6 %", b(tasa=0.06), None),
+             (f"{ciclos} ciclos al año", b(horas=h), None),
+             (f"{ciclos} ciclos y máquina al costo más bajo", b(horas=h), bajo))
+    return [(n, [V.evaluar(c, col[0], e, k) for c in col[1:]]) for n, e, k in casos]
 
 
 def resolver() -> Caso:
@@ -60,7 +78,8 @@ def resolver() -> Caso:
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as ex:
         col = list(ex.map(_evaluar, OPCIONES))
     con = L.resolver(ref, cond, ("E3",), m, T)
-    p0, pt = L.resolver(ref, cond, (), m, T).pp.turbina, con.pp.turbina
+    planta = L.resolver(ref, cond, L.claves_diseno(), m, T)
+    p0, pt = L.resolver(ref, cond, (), m, T).pp.turbina, planta.pp.turbina
     cs = C.descarga(p0, ref.cfg, GV.perfil_de_punto(p0, ref.cfg, **d), con_auxiliares=False)
     val = {v.clave: v for v in S.valor_extracciones(ref, cond, m, T)}
     beta = {k: v.beta for k, v in val.items()}
@@ -76,12 +95,13 @@ def resolver() -> Caso:
     pl = L.penalizacion_pliegue(cs, supuesto("integracion", "calor_prueba_MW") * 1e6, casos,
                                 col[1].rt.bc.fraccion_lorenz, dT)
     gv = GV.perfil_de_punto(pt, ref.cfg, **d)
-    sin_aux = C.descarga(pt, ref.cfg, gv, con_auxiliares=False, T_bajo=con.T_bajo)
-    con_aux = C.descarga(pt, ref.cfg, gv, T_bajo=con.T_bajo)
+    sin_aux = C.descarga(pt, ref.cfg, gv, con_auxiliares=False, T_bajo=planta.T_bajo)
+    con_aux = C.descarga(pt, ref.cfg, gv, T_bajo=planta.T_bajo)
     extra = sum(c.Q for c in con_aux if c.grupo == "tratamiento de agua" and not c.caliente)
     obj = P.tabla_problema(sin_aux).QH_min + extra - P.tabla_problema(con_aux).QH_min
     return Caso(col, cs, pl, L.calor_maximo(cs, T_ent, dT), M.recuperar_purga(pt, ref.cfg, gv, beta), obj,
-                M.dividir_recalentador(pt, ref.cfg, d["T_fria"]))
+                M.dividir_recalentador(pt, ref.cfg, d["T_fria"]), [V.evaluar(c, col[0]) for c in col[1:]],
+                sensibilidad_valor(col))
 
 
 def figura_colocacion(caso: Caso, carpeta: Path) -> Path:
@@ -101,6 +121,31 @@ def figura_colocacion(caso: Caso, carpeta: Path) -> Path:
     axs[0].set_yticks(y)
     axs[0].set_yticklabels([c.nombre for c in cs])
     ruta = guardar(fig, carpeta / "h3_T3_4a_colocacion.png")
+    plt.close(fig)
+    return ruta
+
+
+def figura_valor(caso: Caso, carpeta: Path) -> Path:
+    vs = caso.valores
+    y = np.arange(len(vs))[::-1]
+    fig, ax = plt.subplots(figsize=(ANCHO_INFORME_IN, 4.0))
+    x = np.zeros(len(vs))
+    for f, col, s in ((lambda v: v.recipientes.costo if v.recipientes else 0.0, GRIS, "Recipientes a presión"),
+                      (lambda v: v.maquina, NARANJO, "Bomba de calor"),
+                      (lambda v: v.intercambiador, "#3a9a8f", "Intercambiador del almacén")):
+        a = np.array([f(v) * v.CRF / 1e6 for v in vs])
+        ax.barh(y - 0.19, a, 0.36, left=x, color=col, edgecolor="white", lw=0.8, label=s)
+        x += a
+    ax.barh(y + 0.19, [v.valor / 1e6 for v in vs], 0.36, color=AZUL, label="Lo que aporta")
+    ax.set_yticks(y)
+    ax.set_yticklabels([v.nombre for v in vs])
+    ax.set_xlabel("MUSD al año (recipientes y bomba de calor sin instalar)")
+    ax.xaxis.set_major_locator(plt.MultipleLocator(0.5))
+    ax.xaxis.set_major_formatter(lambda t, _: _coma(t, 1))
+    _estilo(ax)
+    ax.grid(axis="y", visible=False)
+    leyenda(ax, ncol=2)
+    ruta = guardar(fig, carpeta / "h3_T3_4b_valor.png")
     plt.close(fig)
     return ruta
 
@@ -143,6 +188,27 @@ def tablas(caso: Caso, carpeta: Path) -> list[Path]:
         "Colocación de la bomba de calor en el tren de regeneración",
         "Planta completa, mar a 13,5 °C; el salto del mar se revisa a 16,5 °C. CAP1 y CAP2 quedan fuera porque "
         "exigen más de 200 °C.", ancho=True)
+    res += escribir_ambas(
+        carpeta, "h3_T3_4_valor",
+        [dict(n=v.nombre, v=v.valor, V=v.volumen, N=v.recipientes.n if v.recipientes else None,
+              W=v.recipientes.masa if v.recipientes else None, r=v.recipientes.costo if v.recipientes else None,
+              m=v.maquina, h=v.intercambiador, i=v.inversion, x=v.inversion_maxima, t=v.neto) for v in caso.valores],
+        [Columna("n", "Dónde entrega"), Columna("v", "Aporta [miles de USD/año]", 0, 1e-3), Columna("V", "Agua [m³]", 0),
+         Columna("N", "Recipientes", 0), Columna("W", "Acero [t]", 0, 1e-3), Columna("r", "Recipientes [MUSD]", 1, 1e-6),
+         Columna("m", "Máquina [MUSD]", 1, 1e-6), Columna("h", "Intercambiador [MUSD]", 1, 1e-6),
+         Columna("i", "Inversión mínima [MUSD]", 1, 1e-6), Columna("x", "Inversión que se paga [MUSD]", 1, 1e-6),
+         Columna("t", "Resultado neto [miles de USD/año]", 0, 1e-3)],
+        "Valor de la bomba de calor frente a cargar solo con resistencias",
+        "USD de 2023. Recipientes y máquina a precio de compra, sin instalar: es una cota inferior. En CBP7 el agua no "
+        "necesita presión y su tanque no se cobra. Cada planta a la admisión que cumple 8 K en el mar.", ancho=True)
+    nombres = [v.nombre for v in caso.valores]
+    res += escribir_ambas(
+        carpeta, "h3_T3_4_valor_sensibilidad",
+        [dict(n=n, **{str(i): v.neto for i, v in enumerate(vs)}) for n, vs in caso.sensibilidad],
+        [Columna("n", "Caso")] + [Columna(str(i), s, 0, 1e-3) for i, s in enumerate(nombres)],
+        "Resultado neto de la bomba de calor con otros costos y otros ciclos [miles de USD/año]",
+        "Negativo: conviene cargar solo con resistencias. Más ciclos al año se evalúan con los mismos precios medios.",
+        ancho=True)
     d, u = caso.division, caso.purga
     res += escribir_ambas(
         carpeta, "h3_T3_4_modificaciones",
@@ -186,5 +252,5 @@ def generar(carpeta: Path, carpeta_tablas: Path) -> list[Path]:
     Path(carpeta).mkdir(parents=True, exist_ok=True)
     caso = resolver()
     with estilo_informe():
-        figs = [figura_colocacion(caso, carpeta), figura_pliegue(caso, carpeta)]
+        figs = [figura_colocacion(caso, carpeta), figura_valor(caso, carpeta), figura_pliegue(caso, carpeta)]
     return figs + tablas(caso, carpeta_tablas)

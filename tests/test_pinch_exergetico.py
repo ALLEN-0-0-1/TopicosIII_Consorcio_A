@@ -58,15 +58,16 @@ def test_calor_a_traves_del_pliegue_destruye_mas():
 def plantas():
     ref, cond = EP.base()
     return (D.evaluar(ref, cond, "antes", "serie", None, BETAS, False),
-            D.evaluar(ref, cond, "sin", "dividido", 300 + K0, BETAS, False),
-            D.evaluar(ref, cond, "despues", "dividido", 300 + K0, BETAS, True))
+            D.evaluar(ref, cond, "sin", "dividido", 300 + K0, BETAS, False, reparto="ninguno"),
+            D.evaluar(ref, cond, "despues", "dividido", 300 + K0, BETAS, True, reparto="ninguno"))
 
 
 def test_analisis_exergetico_cierra_con_el_dividido(plantas):
     for p in plantas:
         assert abs(p.an.cierre) < 1e-9
-    # La parte de caída de presión del generador no depende del arreglo: es la misma agua.
-    assert plantas[0].diseno.presion == pytest.approx(plantas[2].diseno.presion, rel=1e-3)
+    # La parte de caída de presión del generador no depende del arreglo: es la misma agua, salvo el
+    # poco vapor que la bomba de calor le ahorra a las extracciones y que pasa por el recalentador.
+    assert plantas[0].diseno.presion == pytest.approx(plantas[2].diseno.presion, rel=1e-2)
 
 
 def test_red_cumple_el_objetivo(plantas):
@@ -77,16 +78,20 @@ def test_red_cumple_el_objetivo(plantas):
 
 def test_balance_de_servicios(plantas):
     """Lo que se deja de pedir a la sal se deja de botar al mar, y nadie baja del mínimo."""
-    a, _, d = plantas
-    assert a.QH - d.QH == pytest.approx(a.QC - d.QC, rel=1e-9)
+    a, s, d = plantas
+    assert s.QH - d.QH == pytest.approx(s.QC - d.QC, rel=1e-9)
+    # Al retirar la bomba de calor deja de llegar al mar su calor, menos lo que ganaba la turbina.
+    assert a.QH > d.QH and a.QC - d.QC > 10e6
     assert d.QH > d.objetivo.QH and d.QC > d.objetivo.pinch.QC_min
 
 
 def test_antes_y_despues(plantas):
     a, _, d = plantas
-    assert d.eta > a.eta and d.P > a.P and d.costo < a.costo
+    # Sin la bomba de calor la turbina extrae más vapor: baja la potencia y también el salto del mar.
+    assert d.costo < a.costo and 0 < a.P - d.P < 6e6 and abs(d.eta - a.eta) < 2e-3
     assert d.masa_sal < a.masa_sal and d.area_gv > a.area_gv
-    assert d.dT_mar == pytest.approx(a.dT_mar) and d.dT_mar < 8.0
+    assert d.dT_mar < a.dT_mar < 8.0
+    assert d.W_circulacion == pytest.approx(a.W_circulacion, rel=1e-3) and 0.1e6 < d.W_circulacion < 1.5e6
     assert d.diseno.termica < a.diseno.termica
     # Primera ley del cambio de eficiencia: la destrucción total baja lo mismo que E_carga - E_desc.
     assert d.irreversibilidad < a.irreversibilidad

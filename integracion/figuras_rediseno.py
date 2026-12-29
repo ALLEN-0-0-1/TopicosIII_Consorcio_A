@@ -23,6 +23,7 @@ from integracion import pinch as P  # noqa: E402
 from integracion import pinch_exergetico as X  # noqa: E402
 from integracion import red as R  # noqa: E402
 from integracion import rediseno as D  # noqa: E402
+from integracion import valor_bomba_calor as V  # noqa: E402
 from integracion.figuras_pinch import AZUL, GRIS, NARANJO, ROJO, _coma, _estilo  # noqa: E402
 from parametros import dato, supuesto  # noqa: E402
 from salidas.figuras import ANCHO_INFORME_IN, estilo_informe, guardar, leyenda  # noqa: E402
@@ -38,16 +39,19 @@ class Caso:
     sin_recuperar: D.Planta      # generador nuevo, purga y generador eléctrico sin recuperar
     despues: D.Planta
     T0: float
+    bomba: V.Valor | None        # lo que se ahorra al retirar la bomba de calor
 
 
 def resolver() -> Caso:
     ref, cond = EP.base()
     b = R.betas(ref, cond, supuesto("descarga", "caudal_admision_frac"), dato("unidad", "agua_mar", "T_media_C") + K0)
     d = L.diseno_gv()
+    rep = "precal_CAP3" if L.claves_diseno() else "ninguno"
+    bomba = None if L.claves_diseno() else V.evaluar(L.evaluar(ref, cond, ("E3",)), L.evaluar(ref, cond, ()))
     return Caso(D.evaluar(ref, cond, "Antes (Hito 2)", "serie", None, b, False),
-                D.evaluar(ref, cond, "Sin recuperar", d["arreglo"], d["T_fria"], b, False),
-                D.evaluar(ref, cond, "Después", d["arreglo"], d["T_fria"], b, True),
-                supuesto("estado_muerto", "T_C") + K0)
+                D.evaluar(ref, cond, "Sin recuperar", d["arreglo"], d["T_fria"], b, False, reparto=rep),
+                D.evaluar(ref, cond, "Después", d["arreglo"], d["T_fria"], b, True, reparto=rep),
+                supuesto("estado_muerto", "T_C") + K0, bomba)
 
 
 def figura_compuestas(caso: Caso, carpeta: Path) -> Path:
@@ -157,11 +161,14 @@ def tablas(caso: Caso, carpeta: Path) -> list[Path]:
              f("Área del generador de vapor", "m²", a.area_gv, b.area_gv, 0),
              f("Área de los recuperadores", "m²", a.area_recuperacion, b.area_recuperacion, 0),
              f("Costo anualizado de sal, tanques y red", "MUSD/año", a.costo / 1e6, b.costo / 1e6, 2)]
+    if caso.bomba:
+        x = caso.bomba.CRF * caso.bomba.inversion / 1e6
+        filas.append(f("Costo anualizado mínimo de la bomba de calor y su almacén", "MUSD/año", x, 0.0, 2))
     res += escribir_ambas(
         carpeta, "h3_T3_7_comparacion", filas,
         [Columna("n", "Magnitud"), Columna("u", "Unidad"), Columna("a", "Antes"), Columna("b", "Después"), Columna("c", "Cambio")],
         "La planta antes y después de la integración energética",
-        f"100 % de admisión y mar a 13,5 °C. Los dos casos incluyen reposición y purga, que el Hito 2 no contaba. El "
+        f"100 % de admisión y mar a 13,5 °C. Los dos casos incluyen reposición, purga y bombas de circulación, que el Hito 2 no contaba. El "
         f"servicio caliente mínimo es {_coma(b.objetivo.QH / 1e6)} MW. En esta batería la eficiencia exergética global es "
         "igual a la de ida y vuelta.", ancho=True)
     return res

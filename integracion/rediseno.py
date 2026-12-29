@@ -2,8 +2,9 @@
 
 Antes: configuración del Hito 2 (recalentador en serie, tanque frío que da 10 K) con la reposición y la purga
 que ese balance no incluía, sin recuperar nada. Después: recalentador dividido, tanque frío de [rediseno] y
-la red de recuperación de T3.3. La turbina, el tren existente, la bomba de calor en el CAP3 y la admisión
-son los mismos en los dos casos.
+la red de recuperación de T3.3, sin la bomba de calor si T3.4 la descarta. La turbina, el tren existente y la
+admisión son los mismos en los dos casos. En ambos se descuentan las bombas de circulación del domo, que
+trabaja a la misma presión.
 
 Cómo entra el tratamiento de agua en la planta
 ----------------------------------------------
@@ -46,6 +47,7 @@ class Planta:
     area_recuperacion: float
     dT_mar: float            # K, mar medio
     costo: float             # USD/año: sal, tanques, generador de vapor y recuperadores
+    W_circulacion: float     # W, bombas de circulación del domo
 
     @property
     def eta(self) -> float:
@@ -64,15 +66,16 @@ class Planta:
 
 
 def evaluar(ref, cond, nombre: str, arreglo: str, T_fria: float | None, betas: dict[str, float],
-            recuperar: bool, m_frac: float | None = None, T_mar: float | None = None) -> Planta:
-    """T_fria None = la que cierra el ΔT mínimo del Hito 2."""
+            recuperar: bool, m_frac: float | None = None, T_mar: float | None = None,
+            reparto: str = "precal_CAP3") -> Planta:
+    """T_fria None = la que cierra el ΔT mínimo del Hito 2. reparto: "ninguno" retira la bomba de calor."""
     m_frac = supuesto("descarga", "caudal_admision_frac") if m_frac is None else m_frac
     T_mar = dato("unidad", "agua_mar", "T_media_C") + K0 if T_mar is None else T_mar
     T0 = supuesto("estado_muerto", "T_C") + K0
-    pp = CP.resolver_con_mar(ref, cond, m_frac, T_mar, op=CG.operacion_reparto("precal_CAP3"))
+    pp = CP.resolver_con_mar(ref, cond, m_frac, T_mar, op=CG.operacion_reparto(reparto))
     pt = pp.turbina
     T_f = GV.T_fria_requerida(pt, ref.cfg, arreglo=arreglo) if T_fria is None else T_fria
-    an = EP.analizar(ref, cond, m_frac=m_frac, T_mar=T_mar, arreglo=arreglo, T_fria=T_f)
+    an = EP.analizar(ref, cond, reparto, m_frac=m_frac, T_mar=T_mar, arreglo=arreglo, T_fria=T_f)
     gv = GV.perfil_de_punto(pt, ref.cfg, T_fria=T_f, arreglo=arreglo)
     cs = C.descarga(pt, ref.cfg, gv, T_bajo=an.ciclo.T_bajo)
     mar = (pp.cond.diag.T_e, pp.cond.diag.T_s)
@@ -90,10 +93,11 @@ def evaluar(ref, cond, nombre: str, arreglo: str, T_fria: float | None, betas: d
     dP += sum(betas[k] * m_pur * (c["sal_AP"][k].h - c["ent_AP"][k].h) for k in ("E1", "E2", "E3"))
     t = an.ciclo.t_desc
     Q_eco = q["Reposición en el economizador"]
-    E_desc = an.E_desc - dP * t
+    E_desc = an.E_desc - (dP + GV.potencia_circulacion(gv)) * t
     E_carga = an.E_carga + Q_eco * t / dato("consorcio_a", "resistencia", "eficiencia")
     f = 1.0 + Q_eco / gv.Q_total          # la sal y el área crecen con el calor de la purga
     r = O.evaluar(pt, ref.cfg, T_f, arreglo)
     return Planta(nombre, gv, an, obj, dis, gv.Q_total + extra - Q_rec, pt.Q_cond + sobra - Q_rec, E_desc / t,
                   E_desc, E_carga, gv.inventario_sal() * f, r.area * f, sum(e.A for e in rec.equipos) if rec else 0.0,
-                  pp.dT_mar, r.total * f + (rec.anualidad if rec else 0.0))
+                  pp.dT_mar, r.total * f + (rec.anualidad if rec else 0.0),
+                  GV.potencia_circulacion(gv))

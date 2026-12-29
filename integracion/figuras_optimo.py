@@ -20,10 +20,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from almacenamiento import generador_vapor as GV  # noqa: E402
-from ciclo import carga as CG  # noqa: E402
-from ciclo import condensador_planta as CP  # noqa: E402
 from ciclo import exergia_planta as EP  # noqa: E402
 from economia import costos as K  # noqa: E402
+from integracion import colocacion as L  # noqa: E402
 from integracion import optimo_dT as O  # noqa: E402
 from integracion.figuras_pinch import AZUL, GRIS, NARANJO, ROJO, _coma, _estilo  # noqa: E402
 from parametros import dato, supuesto  # noqa: E402
@@ -51,7 +50,7 @@ def resolver(m_frac: float | None = None, T_mar: float | None = None) -> Caso:
     ref, cond = EP.base()
     m_frac = supuesto("descarga", "caudal_admision_frac") if m_frac is None else m_frac
     T_mar = dato("unidad", "agua_mar", "T_media_C") + K0 if T_mar is None else T_mar
-    pt = CP.resolver_con_mar(ref, cond, m_frac, T_mar, op=CG.operacion_reparto("precal_CAP3")).turbina
+    pt = L.resolver(ref, cond, L.claves_diseno(), m_frac, T_mar).pp.turbina
     dis = {a: O.barrido(pt, ref.cfg, a) for a in GV.ARREGLOS}
     opt = {a: O.optimo(pt, ref.cfg, dis[a]) for a in GV.ARREGLOS}
     sens = [(n, O.optimo(pt, ref.cfg, dis["serie"], e), O.optimo(pt, ref.cfg, dis["dividido"], e))
@@ -100,7 +99,7 @@ def figura_costo(caso: Caso, carpeta: Path) -> Path:
         o = caso.optimos[a].resultado
         axs[0].plot([o.dT_min], [o.total / 1e6], "o", color=COLOR[a], ms=7,
                     label=f"Óptimo {'en serie' if a == 'serie' else 'dividido'}: {_coma(o.dT_min)} K")
-    axs[0].plot([ref.dT_min], [ref.total / 1e6], "s", color=ROJO, ms=6, label="Hito 2: 10 K")
+    axs[0].plot([ref.dT_min], [ref.total / 1e6], "s", color=ROJO, ms=6, label="Criterio del Hito 2: 10 K")
     axs[0].set_xlim(left=0)
     axs[0].set_ylabel("Costo total anualizado [MUSD/año]")
     axs[0].set_title("Costo total")
@@ -163,7 +162,7 @@ COL = [Columna("n", "Diseño"), Columna("T", "Tanque frío [°C]", 1), Columna("
 def tablas(caso: Caso, carpeta: Path) -> list[Path]:
     alm, ele = O.valor_calor(caso.adoptado.gv)
     res = escribir_ambas(carpeta, "h3_T3_2_comparacion",
-                         [_fila("En serie, 10 K (Hito 2)", O.costear(caso.h2)),
+                         [_fila("En serie, 10 K (criterio del Hito 2)", O.costear(caso.h2)),
                           _fila("En serie, óptimo", caso.optimos["serie"].resultado),
                           _fila("Recalentador dividido, óptimo", caso.optimos["dividido"].resultado)], COL,
                          "Costo total anualizado del generador de vapor y el almacén de sal",
@@ -174,7 +173,7 @@ def tablas(caso: Caso, carpeta: Path) -> list[Path]:
     d = caso.adoptado
     filas = [dict(n=k.replace("_", " ").replace("frio", "frío").capitalize(), Q=s.Q, w1=s.T_agua_ent - K0,
                   w2=s.T_agua_sal - K0, s1=s.T_sal_ent - K0, s2=s.T_sal_sal - K0, U=U[O.servicio(k)],
-                  A=d.areas[k], N=K.n_carcasas(d.areas[k])) for k, s in d.gv.secciones.items()]
+                  A=d.areas[k], N=K.n_carcasas(d.areas[k], O.trenes())) for k, s in d.gv.secciones.items()]
     res += escribir_ambas(carpeta, "h3_T3_2_areas", filas,
                           [Columna("n", "Equipo"), Columna("Q", "Calor [MW]", 1, 1e-6),
                            Columna("w1", "Agua entra [°C]", 1), Columna("w2", "Agua sale [°C]", 1),
@@ -182,7 +181,7 @@ def tablas(caso: Caso, carpeta: Path) -> list[Path]:
                            Columna("U", "U [W/(m²·K)]", 0), Columna("A", "Área [m²]", 0), Columna("N", "Carcasas", 0)],
                           "Generador de vapor con el recalentador dividido, en su óptimo",
                           f"Las curvas compuestas balanceadas dan {_coma(d.area_objetivo, 0)} m²; el arreglo suma "
-                          f"{_coma(sum(d.areas.values()), 0)} m².", ancho=True)
+                          f"{_coma(sum(d.areas.values()), 0)} m² repartidos en {O.trenes()} trenes iguales en paralelo.", ancho=True)
     res.append(escribir_tabla(carpeta / "h3_T3_2_curva.csv",
                               [_fila(NOMBRE[a], O.costear(x)) for a, ds in caso.disenos.items() for x in ds], COL))
     res += escribir_ambas(carpeta, "h3_T3_2_sensibilidad",

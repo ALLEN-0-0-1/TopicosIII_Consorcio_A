@@ -4,8 +4,9 @@ Alcance
 -------
 El tren de regeneración existente no se rediseña: sus calentadores ya están conectados y T3.1 mostró que
 recupera a menos de 0,1 % del objetivo. Se diseña lo NUEVO: el generador de vapor contra la sal, la
-recuperación de la purga y del generador, y el almacén bajo. Son tres subredes y cada una cierra sola
-su balance de energía.
+recuperación de la purga y del generador, y el almacén bajo si la planta conserva la bomba de calor. Son
+subredes separadas y cada una cierra sola su balance de energía. El generador de vapor son trenes iguales
+en paralelo: para contar unidades vale uno, porque los demás lo repiten.
 
 Método (Linnhoff y Hindmarsh 1983)
 ----------------------------------
@@ -114,19 +115,21 @@ def armar(col: L.Colocacion, cfg, betas: dict[str, float], arreglo: str, T_fria:
         cal, fri = e.nombre.split(" a ")
         cr.append(Cruce(len(cr) + 1, "Purga y reposición", cal, fri.capitalize(), e.Q, e.caliente, e.fria,
                         e.dT_min, e.A, "-"))
-    if col.claves != ("E3",) or col.T_bajo is None:
-        raise PropiedadError("La red de T3.3 supone la bomba de calor solo en el CAP3")
-    ent = pt.corrientes["ent_AP"]["E3"]
-    T_ag = agua.desde_ph(ent.p, ent.h + col.Q_total / pt.m_vivo).T
-    dif = (col.T_bajo[1] - T_ag, col.T_bajo[0] - ent.T)
-    cr.append(Cruce(len(cr) + 1, "Almacén bajo", "Almacén bajo", "Agua y vapor", col.Q_total,
-                    (col.T_bajo[1], col.T_bajo[0]), (ent.T, T_ag), min(dif), None, "-"))
+    if col.claves not in ((), ("E3",)):
+        raise PropiedadError("La red de T3.3 supone la bomba de calor en el CAP3 o ninguna")
+    if col.claves:
+        ent = pt.corrientes["ent_AP"]["E3"]
+        T_ag = agua.desde_ph(ent.p, ent.h + col.Q_total / pt.m_vivo).T
+        dif = (col.T_bajo[1] - T_ag, col.T_bajo[0] - ent.T)
+        cr.append(Cruce(len(cr) + 1, "Almacén bajo", "Almacén bajo", "Agua y vapor", col.Q_total,
+                        (col.T_bajo[1], col.T_bajo[0]), (ent.T, T_ag), min(dif), None, "-"))
     sub = [Subred("Generador de vapor", ("Sal", "Agua y vapor", "Recalentado"), (), n_gv),
            # Servicios: vapor E4 en el desaireador (últimos grados de la reposición) y los dos enfriadores.
            Subred("Purga y reposición", ("Purga", "Generador", "Reposición") +
                   (("Alimentación",) if con_alimentacion else ()),
-                  ("Vapor de extracción", "Enfriador de la purga", "Enfriador del generador"), len(p.equipos) + 3),
-           Subred("Almacén bajo", ("Almacén bajo", "Agua y vapor"), (), 1)]
+                  ("Vapor de extracción", "Enfriador de la purga", "Enfriador del generador"), len(p.equipos) + 3)]
+    if col.claves:
+        sub.append(Subred("Almacén bajo", ("Almacén bajo", "Agua y vapor"), (), 1))
     # Sobre y bajo el pliegue están las tres corrientes (la sal, el agua y el recalentado) si el
     # recalentador cruza el pliegue; en serie el recalentador solo existe arriba.
     mer = 2 * unidades_minimas(3) if arreglo == "dividido" else unidades_minimas(3) + unidades_minimas(2)
@@ -163,7 +166,7 @@ class CargaParcial:
 
 def carga_parcial(ref, cond, m_frac: float, T_mar: float, T_fria: float, area_diseno: float) -> CargaParcial:
     """Qué le pasa al generador de vapor a otra admisión (arranque y turbina a menor carga)."""
-    pt = L.resolver(ref, cond, ("E3",), m_frac, T_mar).pp.turbina
+    pt = L.resolver(ref, cond, L.claves_diseno(), m_frac, T_mar).pp.turbina
     e = pt.estados
     p_domo = pt.p_caldera * (1 + supuesto("generador_vapor_sal", "dp_sobrecalentador_frac"))
     f = agua.desde_px(p_domo, 0.0)

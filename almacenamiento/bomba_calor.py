@@ -32,7 +32,7 @@ por barrido (máximo COP). Convenciones: SI estricto; ningún NaN.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import CoolProp.CoolProp as CP
 
@@ -75,8 +75,36 @@ class Cascada:
         return Q_sumidero * (1.0 - 1.0 / self.COP)
 
 
-def cascada(T_sum_ent: float, T_sum_sal: float, T_mar: float | None = None) -> Cascada:
-    """Cascada amoníaco/agua con subenfriamiento para un sumidero T_sum_ent -> T_sum_sal [K]."""
+def _compresion_etapas(c: CicloBC, h3: float, h_sub: float, n: int, eta: float) -> CicloBC:
+    """Reemplaza la compresión única de `c` por n etapas de igual razón de presiones.
+
+    Entre etapas se inyecta condensado subenfriado, que se evapora y enfría el vapor hasta el mismo
+    recalentamiento de la succión. El vapor más frío ocupa menos volumen y cuesta menos comprimirlo, y el
+    agua inyectada llega al condensador: no se pierde calor. Los valores por kg quedan referidos al vapor
+    que condensa, igual que en el ciclo simple."""
+    f = c.fluido
+    r = c.razon_p ** (1.0 / n)
+    p, m, W, T_max = c.p_ev, 1.0, 0.0, 0.0
+    h2 = 0.0
+    for i in range(n):
+        T1 = CP.PropsSI("T", "P", p, "Q", 1, f) + c.SH
+        h1, s1 = CP.PropsSI("H", "T", T1, "P", p, f), CP.PropsSI("S", "T", T1, "P", p, f)
+        if i:
+            m *= (h2 - h_sub) / (h1 - h_sub)       # balance de energía de la inyección
+        p *= r
+        h2 = h1 + (CP.PropsSI("H", "P", p, "S", s1, f) - h1) / eta
+        W += m * (h2 - h1)
+        T_max = max(T_max, CP.PropsSI("T", "P", p, "H", h2, f))
+    w, q = W / m, h2 - h3
+    return replace(c, razon_p=r, T_desc=T_max, w=w, q_cond=q, COP=q / w, VHC=c.VHC / c.q_cond * q * m)
+
+
+def cascada(T_sum_ent: float, T_sum_sal: float, T_mar: float | None = None, etapas: int = 1) -> Cascada:
+    """Cascada amoníaco/agua con subenfriamiento para un sumidero T_sum_ent -> T_sum_sal [K].
+
+    etapas: de compresión del vapor de agua (1 = Hito 2; razon_p y T_desc son por etapa)."""
+    if etapas < 1:
+        raise ValueError("El compresor necesita al menos una etapa")
     if T_sum_sal > dato("consorcio_a", "bomba_calor", "T_sumidero_max_C") + K0 + 1e-9:
         raise PropiedadError("El sumidero de la bomba de calor supera 200 °C (Tabla 2)")
     eta = dato("consorcio_a", "bomba_calor", "eta_isentropica_compresor")
@@ -100,6 +128,8 @@ def cascada(T_sum_ent: float, T_sum_sal: float, T_mar: float | None = None) -> C
             continue
         h3 = CP.PropsSI("H", "T", T_cond, "Q", 0, alta_f)
         h_sub = CP.PropsSI("H", "T", T_sub, "P", ca.p_cond * (1 + 1e-6), alta_f)
+        if etapas > 1:
+            ca = _compresion_etapas(ca, h3, h_sub, etapas, eta)
         h2 = h3 + ca.q_cond
         cop_a = (h2 - h_sub) / ca.w
         cop = 1.0 / (1.0 / cop_a + (1.0 - 1.0 / cop_a) / cb.COP)

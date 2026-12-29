@@ -28,7 +28,7 @@ dos maneras: el servicio caliente de la tabla de problema y la potencia que gana
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from almacenamiento import generador_vapor as GV
 from ciclo import carga as CG
@@ -50,6 +50,11 @@ def diseno_gv() -> dict:
                 T_fria=supuesto("rediseno", "T_tanque_frio_C") + K0)
 
 
+def claves_diseno() -> tuple[str, ...]:
+    """Calentadores que recibe la bomba de calor en la planta rediseñada (vacío: se retiró)."""
+    return ("E3",) if supuesto("rediseno", "bomba_calor_en_planta") else ()
+
+
 @dataclass
 class Colocacion:
     claves: tuple[str, ...]
@@ -59,6 +64,7 @@ class Colocacion:
     op: F.OperacionTren | None
     Q: dict[str, float]                       # W en cada calentador
     T_bajo: tuple[float, float] | None        # K (fría, caliente)
+    tramos: list[tuple[float, float, float]] = field(default_factory=list)   # (T_ent, T_sal, Q) del agua
 
     @property
     def nombre(self) -> str:
@@ -118,7 +124,7 @@ def resolver(ref, cond, claves: tuple[str, ...], m_frac: float, T_mar: float, f_
             tramos.append((ent.T, agua.desde_ph(ent.p, h_obj).T, nuevo[k] * pt.m_vivo))
         if q and max(abs(nuevo[k] / q[k] - 1) for k in claves) < tol:
             return Colocacion(claves, m_frac, T_mar, pp, op, {k: q[k] * pt.m_vivo for k in claves},
-                              temperaturas_almacen(tramos, aprox, T_max))
+                              temperaturas_almacen(tramos, aprox, T_max), tramos)
         q = nuevo
         op = F.OperacionTren(calor_externo=tuple(q.items()))
         pp = CP.resolver_con_mar(ref, cond, m_frac, T_mar, op=op)
@@ -156,6 +162,7 @@ class ResultadoColocacion:
     dT_mar_peor: float     # K a 100 % de admisión, mar más caliente
     m_adm: float           # admisión que cumple los 8 K
     rt_adm: CG.CicloRT     # ciclo a esa admisión
+    tramos_adm: list[tuple[float, float, float]] = field(default_factory=list)
 
     @property
     def P(self) -> float:
@@ -181,13 +188,14 @@ def evaluar(ref, cond, claves: tuple[str, ...], T_mar: float | None = None) -> R
         c = resolver(ref, cond, claves, m, T_mar)
         # El tanque frío fijo a 300 °C cumple con más holgura a menor admisión (menos presión, menos T_sat).
         return c, CG.evaluar(ref, cond, c.nombre if claves else "ninguno", m_frac=m, T_mar=T_mar, op=c.op,
-                             T_bajo=c.T_bajo, **diseno_gv())
+                             T_bajo=c.T_bajo, etapas=int(supuesto("rediseno", "etapas_compresor_agua")),
+                             **diseno_gv())
 
     c, rt = ciclo(m0)
     peor = resolver(ref, cond, claves, m0, dato("unidad", "agua_mar", "T_max_C") + K0).pp.dT_mar
     m = admision_admisible(ref, cond, claves)
-    return ResultadoColocacion(c.nombre, c.Q_total, rt.bc.COP if rt.bc else None, rt, peor, m,
-                               rt if m == m0 else ciclo(m)[1])
+    c_adm, rt_adm = (c, rt) if m == m0 else ciclo(m)
+    return ResultadoColocacion(c.nombre, c.Q_total, rt.bc.COP if rt.bc else None, rt, peor, m, rt_adm, c_adm.tramos)
 
 
 # ---------------------------------------------------------------------------

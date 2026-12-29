@@ -217,6 +217,7 @@ TITULOS_SUPUESTOS = {
     "coeficientes_gv": "Coeficientes de transferencia del generador de vapor (T3.2)",
     "costo_intercambiador": "Costo de los intercambiadores (T3.2)",
     "rediseno": "Base del rediseño y modificaciones (T3.4)",
+    "costo_bomba_calor": "Costo mínimo de la bomba de calor y su almacén (T3.4)",
 }
 
 # Unidad deducida del sufijo de la clave (convención del archivo: la unidad va al final del nombre).

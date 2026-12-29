@@ -5,6 +5,7 @@ from ciclo import exergia_planta as EP
 from integracion import colocacion as L
 from integracion import red as R
 from parametros import supuesto
+from propiedades.agua import PropiedadError
 
 K0 = 273.15
 T_MAR = 13.5 + K0
@@ -63,8 +64,20 @@ def test_conteo_y_evolucion(redes):
     assert fin.purga.anualidad < ini.purga.anualidad
 
 
-def test_carga_parcial(base, redes):
-    A = sum(c.A for c in redes[0].cruces if c.caliente == "Sal")
+def test_red_sin_bomba_de_calor(base, redes):
+    """Sin bomba de calor desaparece el almacén bajo y las otras dos subredes no cambian de forma."""
+    col = L.resolver(*base, (), 1.0, T_MAR)
+    r = R.armar(col, base[0].cfg, BETAS, "dividido", 300 + K0, False)
+    assert [s.nombre for s in r.subredes] == ["Generador de vapor", "Purga y reposición"]
+    assert len(r.cruces) == len(redes[1].cruces) - 1 and r.residuo_sal() == pytest.approx(0.0, abs=1.0)
+    assert r.gv.dT_minimo >= supuesto("generador_vapor_sal", "dT_min_K")
+    with pytest.raises(PropiedadError):
+        R.armar(L.resolver(*base, ("E4",), 1.0, T_MAR), base[0].cfg, BETAS, "dividido", 300 + K0)
+
+
+def test_carga_parcial(base):
+    red = R.armar(L.resolver(*base, L.claves_diseno(), 1.0, T_MAR), base[0].cfg, BETAS, "dividido", 300 + K0)
+    A = sum(c.A for c in red.cruces if c.caliente == "Sal")
     alta, baja = (R.carga_parcial(*base, m, T_MAR, 300 + K0, A) for m in (1.0, 0.5))
     assert alta.area_rel == pytest.approx(1.0, rel=1e-6) and alta.recirculacion == 0.0 and alta.tramo_frio_util
     assert baja.area_rel < 0.5 and baja.recirculacion > 0 and not baja.tramo_frio_util

@@ -18,6 +18,7 @@ de los intercambiadores es una de las variables de la sensibilidad.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 from parametros import supuesto
 from propiedades.agua import PropiedadError
@@ -25,7 +26,8 @@ from propiedades.agua import PropiedadError
 PIE2 = 0.09290304        # m²
 PSI = 6894.757           # Pa
 P_ATM = 101325.0
-MATERIALES = ("inox", "CrMo")
+MATERIALES = ("inox", "CrMo", "carbono")
+LB = 0.45359237           # kg
 
 
 def _s(clave: str) -> float:
@@ -63,7 +65,7 @@ def costo_carcasa(A: float, p: float, material: str) -> float:
     return C_BM * supuesto("economia", "CEPCI_base") / _s("CEPCI_correlacion")
 
 
-def costo_intercambiador(A: float, p: float, material: str) -> float:
+def costo_intercambiador(A: float, p: float, material: str, trenes: int = 1) -> float:
     """USD de 2023 de un servicio de A [m²], repartido en carcasas del tamaño máximo.
 
     El número de carcasas se trata como continuo (A/A_max). Con un número entero el costo daría un
@@ -71,10 +73,40 @@ def costo_intercambiador(A: float, p: float, material: str) -> float:
     redondeo y no del proceso. El entero se usa al diseñar la red (T3.3)."""
     if A <= 0:
         raise PropiedadError("Área no positiva")
-    A_max = _s("A_max_m2")
-    n = max(1.0, A / A_max)
+    # Con trenes en paralelo hay al menos una carcasa por tren.
+    n = max(float(trenes), A / _s("A_max_m2"))
     return n * costo_carcasa(A / n, p, material)
 
 
-def n_carcasas(A: float) -> int:
-    return max(1, math.ceil(A / _s("A_max_m2") - 1e-9))
+def n_carcasas(A: float, trenes: int = 1) -> int:
+    """Carcasas de un servicio de A [m²], el mismo número en cada tren."""
+    return trenes * max(1, math.ceil(A / trenes / _s("A_max_m2") - 1e-9))
+
+
+@dataclass(frozen=True)
+class Recipientes:
+    n: int
+    masa: float      # kg de acero, todos
+    costo: float     # USD de 2023, compra sin instalar
+
+
+def recipientes_presion(V: float, p: float) -> Recipientes:
+    """Recipientes horizontales de acero al carbono para guardar V [m³] de agua a p [Pa] absoluta.
+
+    El espesor sigue la fórmula de cilindros de ASME VIII, t = pR/(S - 0,6p): crece con p·D, y la masa de
+    acero por m³ guardado depende solo de p/S. Por eso guardar agua caliente a presión no se abarata
+    haciendo recipientes más grandes."""
+    if V <= 0 or p <= 0:
+        raise PropiedadError("Volumen y presión del almacén deben ser positivos")
+    r = lambda k: supuesto("costo_bomba_calor", k)  # noqa: E731
+    D, L_max = r("D_recipiente_m"), r("L_recipiente_m")
+    n = math.ceil(V / (math.pi * D**2 / 4 * L_max) - 1e-9)
+    L = V / n / (math.pi * D**2 / 4)
+    S = r("S_admisible_MPa") * 1e6
+    t = max(p * D / 2 / (S - 0.6 * p) + r("sobreespesor_mm") / 1e3, r("espesor_min_mm") / 1e3)
+    W = math.pi * (D + t) * (L + 0.8 * D) * t * r("rho_acero_kg_m3")
+    lb = W / LB
+    if not 1e3 <= lb <= 9.2e5:
+        raise PropiedadError(f"Recipiente de {W:.0f} kg fuera del rango de la correlación")
+    C = math.exp(r("a") - r("b") * math.log(lb) + r("c") * math.log(lb) ** 2)
+    return Recipientes(n, n * W, n * C * supuesto("economia", "CEPCI_base") / r("CEPCI_correlacion"))

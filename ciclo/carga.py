@@ -156,12 +156,14 @@ class CicloRT:
 
 def evaluar(ref: F.Referencia, cond: CP.CondensadorMar, reparto: str, m_frac: float | None = None,
             T_mar: float | None = None, T_fria: float | None = None, arreglo: str = "serie",
-            op: F.OperacionTren | None = None, T_bajo: tuple[float, float] | None = None) -> CicloRT:
+            op: F.OperacionTren | None = None, T_bajo: tuple[float, float] | None = None,
+            etapas: int = 1) -> CicloRT:
     """Ciclo completo de carga y descarga para un reparto. T_fria None = la que cierra el pinch (S).
 
     arreglo: el del generador de vapor ("serie" o "dividido", T3.2).
     op, T_bajo: colocación libre de la bomba de calor (T3.4). op reemplaza a la operación del reparto, que
-        queda solo como nombre; T_bajo = (fría, caliente) [K] del almacén bajo que entrega ese calor."""
+        queda solo como nombre; T_bajo = (fría, caliente) [K] del almacén bajo que entrega ese calor.
+    etapas: compresión del vapor de agua en la bomba de calor (1 = Hito 2)."""
     if (op is None) != (T_bajo is None):
         raise ValueError("Una colocación libre necesita la operación del tren y las temperaturas del almacén")
     m_frac = supuesto("descarga", "caudal_admision_frac") if m_frac is None else m_frac
@@ -195,7 +197,7 @@ def evaluar(ref: F.Referencia, cond: CP.CondensadorMar, reparto: str, m_frac: fl
         else:  # C8: el almacén también calienta el condensado desde la salida del CBP6
             T_cold = _T_retorno_C8(pt) + aprox
         Tb = (T_cold, T_hot)
-        bc = BC.cascada(T_cold, T_hot, T_mar)
+        bc = BC.cascada(T_cold, T_hot, T_mar, etapas)
         Q_b = pt.Q_externo * t
         p_alm = agua.p_sat(T_hot) * 1.05   # 5 % sobre la saturación: el agua sigue líquida
         dh = agua.desde_pT(p_alm, T_hot).h - agua.desde_pT(p_alm, T_cold).h

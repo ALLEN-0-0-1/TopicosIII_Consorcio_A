@@ -38,6 +38,7 @@ class Caso:
     dividido: O.Resultado                # costo con el tramo frío del recalentador
     serie: O.Resultado                   # sin él, mismo tanque frío
     parcial: list[R.CargaParcial]
+    T_BAA: float                         # K, agua que sale de la bomba de alimentación
 
 
 def resolver() -> Caso:
@@ -46,17 +47,18 @@ def resolver() -> Caso:
     d = L.diseno_gv()
     if d["arreglo"] != "dividido":
         raise ValueError("El diagrama de malla de T3.3 está dibujado para el recalentador dividido")
-    b, col = R.betas(ref, cond, m, T), L.resolver(ref, cond, ("E3",), m, T)
+    b, col = R.betas(ref, cond, m, T), L.resolver(ref, cond, L.claves_diseno(), m, T)
     ini, fin = (R.armar(col, ref.cfg, b, d["arreglo"], d["T_fria"], a) for a in (True, False))
     A = sum(c.A for c in fin.cruces if c.caliente == "Sal")
     pt = col.pp.turbina
     return Caso(ini, fin, *(O.evaluar(pt, ref.cfg, d["T_fria"], a) for a in ("dividido", "serie")),
-                [R.carga_parcial(ref, cond, x, T, d["T_fria"], A) for x in ADMISIONES])
+                [R.carga_parcial(ref, cond, x, T, d["T_fria"], A) for x in ADMISIONES], pt.estados["salida_BAA"].T)
 
 
 def figura_malla(caso: Caso, carpeta: Path) -> Path:
     """Calientes de izquierda a derecha, frías de derecha a izquierda. El eje horizontal es solo orden."""
     c = caso.inicial.cruces
+    alm = next((x for x in c if x.subred == "Almacén bajo"), None)
     t = lambda K: _coma(K - K0, 0)  # noqa: E731
     fig, ax = plt.subplots(figsize=(ANCHO_INFORME_IN, 5.4))
     ax.axis("off")
@@ -74,7 +76,8 @@ def figura_malla(caso: Caso, carpeta: Path) -> Path:
             ax.plot([x, x], [Y["sal2"], Y["sal"]], color=ROJO, lw=1.8, zorder=1)
     linea(76, 101, Y["purga"], ROJO)
     linea(90, 101, Y["gen"], ROJO)
-    linea(71, 78, Y["alm"], ROJO)
+    if alm:
+        linea(71, 78, Y["alm"], ROJO)
     linea(11, 84, Y["agua"], AZUL)
     linea(11, 57, Y["rh"], AZUL)
     linea(78, 101, Y["rep"], AZUL)
@@ -85,16 +88,16 @@ def figura_malla(caso: Caso, carpeta: Path) -> Path:
         ax.text(10, Y[k], s, ha="right", va="center", fontsize=8)
     ax.text(65, Y["sal"], f"{t(c[5].T_cal[1])} °C", va="center", fontsize=8)
     ax.text(58, Y["rh"], f"{t(c[4].T_fri[0])} °C", va="center", fontsize=8)
-    ax.text(79, Y["agua"] - 0.85, f"Alimentación\n{t(c[9].T_fri[0])} °C", ha="center", va="top", fontsize=8)
+    ax.text(79, Y["agua"] - 0.85, f"Alimentación\n{t(caso.T_BAA)} °C", ha="center", va="top", fontsize=8)
     ax.text(75, Y["purga"], f"Purga\n{t(c[8].T_cal[0])} °C", ha="right", va="center", fontsize=8)
     ax.text(89, Y["gen"], f"Generador\n{t(c[6].T_cal[0])} °C", ha="right", va="center", fontsize=8)
-    ax.text(70, Y["alm"], f"Almacén\nbajo\n{t(c[9].T_cal[0])} °C", ha="right", va="center", fontsize=8)
+    if alm:
+        ax.text(70, Y["alm"], f"Almacén\nbajo\n{t(alm.T_cal[0])} °C", ha="right", va="center", fontsize=8)
     ax.text(102, Y["rep"], f"{t(c[6].T_fri[0])} °C", va="center", fontsize=8)
     ax.text(77, Y["rep"], f"Reposición\n{t(c[7].T_fri[1])} °C", ha="right", va="center", fontsize=8)
     # Cruces: x, corriente caliente, corriente fría, número, color.
     cruces = ((18, "sal", "agua", 1), (24, "sal2", "rh", 2), (35, "sal", "agua", 3), (47, "sal", "agua", 4),
-              (53, "sal2", "rh", 5), (59.8, "sal", "agua", 6), (94, "gen", "rep", 7), (88, "purga", "rep", 8),
-              (74, "alm", "agua", 10))
+              (53, "sal2", "rh", 5), (59.8, "sal", "agua", 6), (94, "gen", "rep", 7), (88, "purga", "rep", 8)) + (((74, "alm", "agua", alm.n),) if alm else ())
     for x, h, f, n in cruces:
         ax.plot([x, x], [Y[f], Y[h]], color=GRIS, lw=1.1, zorder=2)
         for y in (Y[h], Y[f]):
@@ -161,7 +164,8 @@ def tablas(caso: Caso, carpeta: Path) -> list[Path]:
          Columna("c1", "Fría entra [°C]", 1), Columna("c2", "Fría sale [°C]", 1), Columna("d", "ΔT mínimo [K]", 1),
          Columna("A", "Área [m²]", 0)],
         "Red de intercambiadores después de la evolución",
-        "El intercambiador del almacén bajo viene del Hito 2 y no se dimensiona aquí.", ancho=True)
+        f"El generador de vapor va en {O.trenes()} trenes iguales en paralelo: el calor y el área son la suma de todos.",
+        ancho=True)
     filas = []
     for a, b in zip(ini.subredes, fin.subredes):
         filas.append(dict(n=a.nombre, N=len(a.corrientes) + len(a.servicios), u=a.minimo, p=a.unidades, l=a.lazos,

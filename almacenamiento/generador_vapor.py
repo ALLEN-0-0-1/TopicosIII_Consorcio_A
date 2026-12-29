@@ -264,3 +264,14 @@ def T_fria_requerida(pt, cfg, dT: float | None = None, T_caliente: float | None 
         if hi - lo < 1e-4:
             break
     return hi
+
+
+def potencia_circulacion(gv: PerfilGV) -> float:
+    """W eléctricos de las bombas que hacen circular el agua del domo por el evaporador (T3.3).
+
+    La circulación natural empuja con la diferencia de densidad entre el líquido y la mezcla. Cerca de la
+    presión crítica esa diferencia se achica, así que aquí el agua se mueve con bombas. Bombean líquido
+    saturado: el trabajo es chico, pero ocurre en todas las horas de descarga."""
+    r = lambda k: supuesto("rediseno", k)  # noqa: E731
+    v = agua.desde_px(gv.p_domo, 0.0).v
+    return gv.m_vapor * r("razon_circulacion") * r("dp_circulacion_kPa") * 1e3 * v / r("eta_bomba_circulacion")

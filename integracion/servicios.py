@@ -109,7 +109,8 @@ def valor_extracciones(ref: F.Referencia, cond: CP.CondensadorMar, m_frac: float
         T_ext = agua.desde_ph(ent.p, ent.h + Q / m_w).T
         T_sum = T_ext + aprox
         den = dP / eta_RT - dQs / eta_res
-        cop = BC.cascada(ent.T + aprox, T_sum, T_mar).COP if T_sum <= T_max + 1e-9 else None
+        cop = BC.cascada(ent.T + aprox, T_sum, T_mar,
+                         int(supuesto("rediseno", "etapas_compresor_agua"))).COP if T_sum <= T_max + 1e-9 else None
         res.append(ValorExtraccion(k, EQUIPO[k], T_sat, ent.T, T_ext, Q_ext, Q, dP, dQs, pp.dT_mar,
                                    pt.V_escape / ref.diseno.V_escape, cop, Q / den if den > 0 else None, T_sum))
     return res

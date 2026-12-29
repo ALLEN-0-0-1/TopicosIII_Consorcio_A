@@ -204,12 +204,17 @@ def disenar(pt, cfg, T_fria: float, arreglo: str) -> Diseno:
     return Diseno(arreglo, gv, areas(gv), area_objetivo(gv), pt.estados["rh"].p)
 
 
+def trenes() -> int:
+    """Trenes iguales en paralelo del generador de vapor (no cambian el área total, sí el número de carcasas)."""
+    return int(supuesto("rediseno", "trenes_gv"))
+
+
 def costear(d: Diseno, eco: Economia | None = None) -> Resultado:
     eco = Economia.base() if eco is None else eco
     gv = d.gv
     A = {k: a / eco.f_U for k, a in d.areas.items()}      # A es proporcional a 1/U
     inv = sum(K.costo_intercambiador(a, d.p_rh if servicio(k) == "recalentador" else gv.p_domo,
-                                     "inox" if servicio(k) in ("recalentador", "sobrecalentador") else "CrMo")
+                                     "inox" if servicio(k) in ("recalentador", "sobrecalentador") else "CrMo", trenes())
               for k, a in A.items())
     masa = gv.inventario_sal()
     alm = masa * sum(costo_almacen_por_kg().values())
