@@ -167,6 +167,42 @@ def t26_operacion_anual(carpeta: Path) -> list[Path]:
     return figuras_operacion.generar(carpeta / "figuras", carpeta / "tablas")
 
 
+# --- Hito 3 ------------------------------------------------------------------
+@figura(3)
+def t31_pinch(carpeta: Path) -> list[Path]:
+    """T3.1: tabla de problema, curvas compuestas y gran compuesta; extracciones como servicios."""
+    from integracion import figuras_pinch
+    return figuras_pinch.generar(carpeta / "figuras", carpeta / "tablas")
+
+
+@figura(3)
+def t32_optimo_dT(carpeta: Path) -> list[Path]:
+    """T3.2: ΔT mínimo óptimo del generador de vapor, área contra almacén de sal."""
+    from integracion import figuras_optimo
+    return figuras_optimo.generar(carpeta / "figuras", carpeta / "tablas")
+
+
+@figura(3)
+def t34_t36_modificaciones(carpeta: Path) -> list[Path]:
+    """T3.4 y T3.6: colocación de la bomba de calor, principio más/menos y penalización del pliegue."""
+    from integracion import figuras_modificaciones
+    return figuras_modificaciones.generar(carpeta / "figuras", carpeta / "tablas")
+
+
+@figura(3)
+def t33_red(carpeta: Path) -> list[Path]:
+    """T3.3: red de intercambiadores, diagrama de malla, evolución y operabilidad."""
+    from integracion import figuras_red
+    return figuras_red.generar(carpeta / "figuras", carpeta / "tablas")
+
+
+@figura(3)
+def t35_t37_rediseno(carpeta: Path) -> list[Path]:
+    """T3.5 y T3.7: pinch exergético, contraste con la red diseñada y planta antes/después."""
+    from integracion import figuras_rediseno
+    return figuras_rediseno.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])

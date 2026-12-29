@@ -122,17 +122,20 @@ def _ex(e, em) -> float:
 
 def analizar(ref: F.Referencia, cond: CP.CondensadorMar, reparto: str = "precal_CAP3",
              m_frac: float | None = None, T_mar: float | None = None,
-             em: X.EstadoMuerto | None = None) -> AnalisisExergetico:
-    """Análisis exergético de un ciclo completo (carga + almacenamiento + descarga)."""
+             em: X.EstadoMuerto | None = None, arreglo: str = "serie",
+             T_fria: float | None = None) -> AnalisisExergetico:
+    """Análisis exergético de un ciclo completo (carga + almacenamiento + descarga).
+
+    arreglo, T_fria: generador de vapor y tanque frío (T3.2). Por omisión, los del Hito 2."""
     em = em or X.EstadoMuerto.desde_parametros()
     T0 = em.T0
     m_frac = supuesto("descarga", "caudal_admision_frac") if m_frac is None else m_frac
     T_mar = dato("unidad", "agua_mar", "T_media_C") + K0 if T_mar is None else T_mar
-    rt = CG.evaluar(ref, cond, reparto, m_frac=m_frac, T_mar=T_mar)
+    rt = CG.evaluar(ref, cond, reparto, m_frac=m_frac, T_mar=T_mar, T_fria=T_fria, arreglo=arreglo)
     cfg = ref.cfg
     pp = CP.resolver_con_mar(ref, cond, m_frac, T_mar, op=CG.operacion_reparto(reparto))
     pt = pp.turbina
-    gv = GV.perfil_de_punto(pt, cfg, T_fria=rt.T_fria)
+    gv = GV.perfil_de_punto(pt, cfg, T_fria=rt.T_fria, arreglo=arreglo)
     t = rt.t_desc
     m = pt.m_vivo * t            # kg de vapor vivo por ciclo: convierte kg/kg vv -> J por ciclo
     e, c, y = pt.estados, pt.corrientes, pt.y
@@ -176,6 +179,15 @@ def analizar(ref: F.Referencia, cond: CP.CondensadorMar, reparto: str = "precal_
                 "evaporador": (pt.m_vivo, f_l, g_v),
                 "sobrecalentador": (pt.m_vivo, g_v, e_sh),
                 "recalentador": (pt.m_grupo["MP1"], e["crh"], e["rh"])}
+    if arreglo == "dividido":
+        # Los mismos cortes que el generador: el economizador en la T del vapor frío y el recalentador en T_sat.
+        eco = agua.desde_pT(gv.p_domo, e["crh"].T)
+        rec = agua.desde_pT(e["rh"].p, f_l.T)
+        m_rh = pt.m_grupo["MP1"]
+        agua_sec = {"economizador_frio": (pt.m_vivo, e["agua_alimentacion"], eco),
+                    "economizador_caliente": (pt.m_vivo, eco, f_l), "recalentador_frio": (m_rh, e["crh"], rec),
+                    "evaporador": agua_sec["evaporador"], "sobrecalentador": agua_sec["sobrecalentador"],
+                    "recalentador_caliente": (m_rh, rec, e["rh"])}
     Ex_sal_GV = 0.0
     for nombre, sec in gv.secciones.items():
         m_s = sec.Q / sal_solar.delta_h(sec.T_sal_sal, sec.T_sal_ent)

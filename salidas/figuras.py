@@ -150,11 +150,11 @@ def guardar(fig, ruta: Path, dpi: int = 200) -> Path:
 
     Devuelve la ruta del PNG para no cambiar lo que esperan las funciones que llaman. El PDF queda
     al lado, en la misma carpeta. bbox_inches="tight" recorta el margen blanco sobrante. Las figuras
-    del Hito 2 (nombre h2_*) se rechazan si alguna letra queda bajo LETRA_MIN_PT al ancho del informe.
+    de los Hitos 2 y 3 (nombre h2_*, h3_*) se rechazan si alguna letra queda bajo LETRA_MIN_PT al ancho del informe.
     """
     ruta = Path(ruta)
     _ubicar_leyendas(fig)
-    if ruta.name.startswith("h2_"):
+    if ruta.name.startswith(("h2_", "h3_")):
         letra = letra_efectiva_pt(fig)
         if letra < LETRA_MIN_PT - 1e-6:
             raise RuntimeError(f"{ruta.name}: a {ANCHO_INFORME_IN * 2.54:.1f} cm de ancho la letra más pequeña "

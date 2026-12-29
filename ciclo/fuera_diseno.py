@@ -99,15 +99,25 @@ class OperacionTren:
         (almacén bajo) calienta el condensado lo justo para que el DA cierre su balance.
     T_precal_CAP3: si no es None, temperatura [K] hasta la que la fuente externa precalienta el
         agua de alimentación entre la BAA y el CAP3 (decisión C8: parte del CAP3).
+    calor_externo: pares (extracción, J por kg de vapor vivo) que una fuente externa entrega al lado
+        agua del calentador de esa extracción (T3.1, Hito 3). El calentador sigue conectado: solo
+        condensa menos vapor. Sirve para medir cuánta potencia cuesta cada extracción y para ubicar
+        la bomba de calor en cualquier punto del tren.
     Con los valores por omisión el tren es exactamente el de T1.4.
     """
     apagadas: frozenset = frozenset()
     T_precal_CAP3: float | None = None
+    calor_externo: tuple[tuple[str, float], ...] = ()
 
     def __post_init__(self):
         validas = {"E1", "E2", "E3", "E4", "E5", "E6", "E7"}
         if not set(self.apagadas) <= validas:
             raise ValueError(f"Extracciones desconocidas: {set(self.apagadas) - validas}")
+        claves = [k for k, _ in self.calor_externo]
+        if not set(claves) <= validas - set(self.apagadas) or len(claves) != len(set(claves)):
+            raise ValueError(f"Calor externo en extracciones no válidas, cerradas o repetidas: {claves}")
+        if any(q < 0 for _, q in self.calor_externo):
+            raise ValueError("El calor externo no puede ser negativo")
 
 
 # ---------------------------------------------------------------------------
@@ -207,12 +217,13 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
     # puede precalentar el agua de alimentación antes del CAP3 (op.T_precal_CAP3). Con op vacío el
     # resultado es idéntico al de T1.4 (lo verifican las pruebas).
     op = op or OperacionTren()
+    q_cal = dict(op.calor_externo)    # J/kg vv que la fuente externa entrega en cada calentador
     p_DA = k_ext * p["E4"]
     m_frac = m_vivo / ref.diseno.m_vivo if ref else 1.0
     p_BAA = (p_caldera + (cfg.p_BAA - cfg.p_vivo) * m_frac**2) if ref else cfg.p_BAA
     e_DA = agua.desde_px(p_DA, 0.0)
     e_BAA, w_BAA = agua.bombeo(e_DA, p_BAA, cfg.eta_BAA)
-    q_ext = 0.0                       # J/kg vv entregados por la fuente externa (almacén bajo)
+    q_ext = sum(q_cal.values())       # J/kg vv entregados por la fuente externa (almacén bajo)
     a_in = e_BAA
     if op.T_precal_CAP3 is not None:
         if op.T_precal_CAP3 <= e_BAA.T:
@@ -248,7 +259,7 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
             continue
         d = _liquido(p_car, ent_AP[clave].T + cfg.DCA)
         dren_AP[clave] = d
-        y_AP[clave] = ((sal_AP[clave].h - ent_AP[clave].h) - D_AP * (h_D_AP - d.h)) / (e_ext.h - d.h)
+        y_AP[clave] = ((sal_AP[clave].h - ent_AP[clave].h) - q_cal.get(clave, 0.0) - D_AP * (h_D_AP - d.h)) / (e_ext.h - d.h)
         D_AP += y_AP[clave]
         h_D_AP = d.h
     y1, y2, y3 = y_AP["E1"], y_AP["E2"], y_AP["E3"]
@@ -313,7 +324,7 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
         else:
             if not c_sal_BP.T < e_DA.T:
                 raise PropiedadError("El condensado llega al DA más caliente que su saturación")
-            y4 = (e_DA.h - yAP * h_D_AP - (1.0 - yAP) * c_sal_BP.h) / (e_E4.h - c_sal_BP.h)
+            y4 = (e_DA.h - yAP * h_D_AP - (1.0 - yAP) * c_sal_BP.h - q_cal.get("E4", 0.0)) / (e_E4.h - c_sal_BP.h)
             m_c = 1.0 - yAP - y4
             q_ext_DA = 0.0
         # Extracciones BP de arriba hacia abajo con drenajes en cascada hacia el condensador
@@ -326,7 +337,7 @@ def _pasada(cfg: Configuracion, par: ParamTurbina, p: dict[str, float], m_vivo: 
                 continue
             d = _liquido(p_car_BP[clave], ent_BP[clave].T + cfg.DCA)
             dren_BP[clave] = d
-            y_BP[clave] = ((m_c * (sal_BP[clave].h - ent_BP[clave].h) - D_BP * (h_D_BP - d.h))
+            y_BP[clave] = ((m_c * (sal_BP[clave].h - ent_BP[clave].h) - q_cal.get(clave, 0.0) - D_BP * (h_D_BP - d.h))
                            / (est_BP[clave].h - d.h))
             D_BP += y_BP[clave]
             h_D_BP = d.h

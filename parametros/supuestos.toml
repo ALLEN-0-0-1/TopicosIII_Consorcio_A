@@ -175,3 +175,93 @@ dia_maximo = { valor = 45.0, fuente = "Día del año (desde el 1 de enero) del m
 barra_precios = { valor = "LAGUNILLAS____220", fuente = "Costo marginal real definitivo de la barra Lagunillas 220 kV (CEN, Antecedentes Costo Marginal Real, 2025), promedio horario de los valores cada 15 min. Es la barra de 220 kV más cercana a la central según el modelo de red en DIgSILENT PowerFactory; su costo marginal coincide con el de la barra BOCAMINA_II___220 en 8632 de 8697 horas de 2025 (en la práctica, el mismo nodo de precio)", tarea = "T2.6" }
 penalizacion_carga_usd_mwh = { valor = 0.01, fuente = "Costo ficticio pequeño por MWh cargado para que el despacho no cargue en horas de precio cero sin necesidad (no cambia el resultado económico en más de 0,01 USD/MWh)", tarea = "T2.6" }
 limite_tiempo_s = { valor = 600.0, fuente = "Tiempo máximo del MILP (HiGHS) para un año horario; con brecha relativa 1e-4", tarea = "T2.6" }
+
+[integracion]
+# Contribución de cada corriente a la diferencia mínima de temperatura del pinch (T3.1). La diferencia
+# exigida entre dos corrientes es la suma de sus contribuciones.
+contribucion_tren_AP_K = { valor = 0.0, fuente = "Tren AP y desaireador existentes: el TTD de diseño es -1,7 K (sección [calentadores]) y el desaireador es de contacto directo, así que el agua alcanza la temperatura de saturación del vapor. Con 0 K el objetivo no exige a los equipos existentes más diferencia que la que tienen", tarea = "T3.1" }
+contribucion_tren_BP_K = { valor = 1.4, fuente = "Tren BP existente: la mitad del TTD de diseño de 2,8 K (sección [calentadores], HEI). La suma vapor + condensado da los 2,8 K del equipo real", tarea = "T3.1" }
+contribucion_nuevos_K = { valor = 5.0, fuente = "Equipos nuevos (generador de vapor, almacén bajo, purga): 5 K por corriente, coherente con los 10 K adoptados en el generador de vapor en T2.1. Valor de partida: lo optimiza T3.2", tarea = "T3.1" }
+calor_prueba_MW = { valor = 10.0, fuente = "Calor externo que se entrega en cada calentador, uno a la vez, para medir cuánta potencia cuesta su extracción (segunda pasada). Es igual para todos, para que la comparación sea justa, y cabe en la extracción más pequeña (E1, ~16 MW). Solo es un valor de comparación", tarea = "T3.1" }
+
+[tratamiento_agua]
+reposicion_frac = { valor = 0.015, fuente = "Agua desmineralizada de reposición como fracción del agua de alimentación: 1-2 % en ciclos con domo (Caravaggio, Plant Steam/Water Cycle Make-up, Ultrapure Water, https://www.ultrapurewater.com/articles/misc/part-1-plant-steam-water-cycle-make-up). Se usa el punto medio. El balance del ciclo de T1.2-T2.2 no la incluye: aquí se agrega como corriente adicional", tarea = "T3.1" }
+purga_frac = { valor = 0.010, fuente = "Purga continua del domo como fracción del agua de alimentación: 1 % (criterio propio, dentro del 1,5 % de reposición; el 0,5 % restante son fugas, muestreo y venteos que no se recuperan). POR VERIFICAR con una guía de química de ciclo", tarea = "T3.1" }
+T_reposicion_C = { valor = 13.5, fuente = "Temperatura del agua de reposición: la media anual del sitio, igual a la del mar (Tabla 1) y al estado muerto. Criterio propio", tarea = "T3.1" }
+T_purga_final_C = { valor = 40.0, fuente = "Temperatura a la que la purga se entrega a la planta de tratamiento: ~40 °C, para no dañar resinas y membranas (orden de magnitud, criterio propio)", tarea = "T3.1" }
+
+[auxiliares_calor]
+T_ref_generador_ent_C = { valor = 45.0, fuente = "Circuito cerrado de refrigeración del generador y del aceite: retorna caliente a ~45 °C (orden de magnitud, criterio propio). El calor es la pérdida del generador del balance, (1 - η) por el trabajo en el eje", tarea = "T3.1" }
+T_ref_generador_sal_C = { valor = 35.0, fuente = "Ídem: el circuito cerrado se enfría hasta ~35 °C (orden de magnitud, criterio propio)", tarea = "T3.1" }
+
+[economia]
+# Costos usados por la optimización de ΔT_mín (T3.2). El CAPEX completo de la planta es del Hito 4.
+CEPCI_base = { valor = 797.9, fuente = "Índice CEPCI medio anual de 2023, último promedio anual con valor publicado en fuente abierta (Chemical Engineering, septiembre de 2024, https://www.chemengonline.com/wp-content/uploads/2024/08/19_CHE_0924_EconInd_p45.pdf). Todos los costos del Hito 3 quedan en USD de 2023. El promedio de 2025 es solo 1,6 % mayor que el de 2024", tarea = "T3.2" }
+CEPCI_2011 = { valor = 585.7, fuente = "Índice CEPCI medio anual de 2011 (serie publicada por Chemical Engineering). Actualiza los costos del almacén de sal", tarea = "T3.2" }
+tasa_descuento_frac = { valor = 0.10, fuente = "Tasa de descuento real anual, 10 %, usual en la planificación eléctrica chilena. POR VERIFICAR con el decreto o informe de la CNE que se cite. Sensibilidad de 6 a 12 %", tarea = "T3.2" }
+vida_anos = { valor = 25.0, fuente = "Vida económica del almacén y del generador de vapor: 25 años, orden de magnitud de centrales de torre con sal (criterio propio)", tarea = "T3.2" }
+horas_equivalentes_h = { valor = 501.5, fuente = "Horas equivalentes al año a potencia de descarga de diseño, resultado del despacho anual de T2.6 (62,7 ciclos de 8 h). Sensibilidad con los 300 ciclos de la Tabla 2 del enunciado", tarea = "T3.2" }
+precio_compra_usd_mwh = { valor = 14.02, fuente = "Precio medio de la energía comprada, resultado del despacho anual de T2.6 (Lagunillas 220 kV, 2025)", tarea = "T3.2" }
+precio_venta_usd_mwh = { valor = 144.61, fuente = "Precio medio de la energía vendida, resultado del despacho anual de T2.6 (Lagunillas 220 kV, 2025)", tarea = "T3.2" }
+
+[costo_almacen_sal]
+# Componentes que crecen con la masa de sal. Fuente común: Glatzmaier 2011, NREL/TP-5500-53066, Tabla 1.
+medio_usd_kwh_t = { valor = 12.10, fuente = "Sal instalada y fundida, almacén directo de dos tanques, USD de 2011 por kWh térmico (Glatzmaier 2011, NREL/TP-5500-53066, Tabla 1; sal a 1,23 USD/kg). Llevado a masa y a 2023 da ~1,9 USD/kg, del orden de las ofertas actuales", tarea = "T3.2" }
+tanque_caliente_usd_kwh_t = { valor = 7.04, fuente = "Tanque caliente de acero inoxidable 321, instalado, USD de 2011 (Glatzmaier 2011, Tabla 1)", tarea = "T3.2" }
+tanque_frio_usd_kwh_t = { valor = 3.14, fuente = "Tanque frío de acero al carbono, instalado, USD de 2011 (Glatzmaier 2011, Tabla 1)", tarea = "T3.2" }
+fundacion_usd_kwh_t = { valor = 2.65, fuente = "Soportes, fundaciones y obras de los tanques, USD de 2011 (Glatzmaier 2011, Tabla 1). Tuberías, instrumentación y bombas no se incluyen: casi no dependen de ΔT_mín", tarea = "T3.2" }
+T_caliente_ref_C = { valor = 565.0, fuente = "Tanque caliente del caso base de Glatzmaier 2011. Con la T fría convierte USD/kWh térmico en USD/kg de sal", tarea = "T3.2" }
+T_fria_ref_C = { valor = 293.0, fuente = "Tanque frío del caso base de Glatzmaier 2011. Queda fuera del rango de Zavoico (300-600 °C): el cp se toma como el valor medio entre 300 y 565 °C", tarea = "T3.2" }
+
+[coeficientes_gv]
+U_economizador_W_m2K = { valor = 1940.0, fuente = "Coeficiente global del precalentador sal-agua del bloque de potencia de Solar Two (Flueckiger, Iverson, Garimella y Pacheco 2014, Applied Energy 113, 86-96, Tabla 1)", tarea = "T3.2" }
+U_evaporador_W_m2K = { valor = 1392.0, fuente = "Coeficiente global del evaporador sal-agua de Solar Two (Flueckiger et al. 2014, Tabla 1)", tarea = "T3.2" }
+U_sobrecalentador_W_m2K = { valor = 911.0, fuente = "Coeficiente global del sobrecalentador sal-vapor de Solar Two (Flueckiger et al. 2014, Tabla 1)", tarea = "T3.2" }
+h_vapor_vivo_W_m2K = { valor = 3607.0, fuente = "Coeficiente de película del vapor en el sobrecalentador de una planta CSP de 50 MWe a 10,6 MPa (González-Gómez et al. 2017, Energy 123, 314-325, doi:10.1016/j.energy.2017.02.002). Con U del sobrecalentador permite despejar la resistencia del lado de la sal", tarea = "T3.2" }
+h_vapor_recalentado_W_m2K = { valor = 992.0, fuente = "Coeficiente de película del vapor en el recalentador de la misma planta (González-Gómez et al. 2017). Es bajo por la baja densidad del vapor a presión de recalentado. No hay un U publicado de recalentador en Solar Two: se combina con la resistencia de la sal de su sobrecalentador", tarea = "T3.2" }
+
+[costo_intercambiador]
+# C_P(CS) = exp(a - b ln A + c ln² A), A en pie² (Seider et al., cap. 22; coeficientes según IDAES-PSE).
+a = { valor = 11.3852, fuente = "Tubos en U, acero al carbono (Seider, Seader, Lewin y Widagdo, Product and Process Design Principles, 3.ª ed., ec. 22.43; según la documentación de IDAES-PSE 1.9, unit_costing). Tubos en U porque absorben la dilatación entre 565 y 250 °C", tarea = "T3.2" }
+b = { valor = 0.9186, fuente = "Misma correlación (tubos en U)", tarea = "T3.2" }
+c = { valor = 0.0979, fuente = "Misma correlación (tubos en U)", tarea = "T3.2" }
+CEPCI_correlacion = { valor = 500.0, fuente = "Índice CEPCI de la correlación", tarea = "T3.2" }
+A_max_m2 = { valor = 1114.8, fuente = "Área máxima por carcasa, 12.000 pie² (límite superior del rango de la correlación de Seider; el inferior es 150 pie²). Sobre ese tamaño se usan carcasas en paralelo. POR VERIFICAR el rango en el libro", tarea = "T3.2" }
+A_min_m2 = { valor = 13.9, fuente = "Área mínima de la correlación, 150 pie². POR VERIFICAR el rango en el libro", tarea = "T3.2" }
+FM_inox_a = { valor = 2.70, fuente = "Factor de material F_M = a + (A/100 pie²)^b, carcasa y tubos de acero inoxidable: sobrecalentador y recalentador, con sal hasta 565 °C (Seider, 3.ª ed., ec. 22.44)", tarea = "T3.2" }
+FM_inox_b = { valor = 0.07, fuente = "Mismo factor, exponente de acero inoxidable", tarea = "T3.2" }
+FM_CrMo_a = { valor = 1.70, fuente = "Factor de material, carcasa y tubos de acero Cr-Mo: economizador y evaporador, con sal hasta ~450 °C (Seider, 3.ª ed., ec. 22.44)", tarea = "T3.2" }
+FM_carbono_a = { valor = 0.0, fuente = "Factor de material, carcasa y tubos de acero al carbono: F_M = 1 (Seider, 3.ª ed., ec. 22.44)", tarea = "T3.4" }
+FM_carbono_b = { valor = 0.0, fuente = "Mismo factor, exponente", tarea = "T3.4" }
+FM_CrMo_b = { valor = 0.07, fuente = "Mismo factor, exponente de Cr-Mo", tarea = "T3.2" }
+F_modulo = { valor = 3.17, fuente = "Factor de módulo desnudo de Guthrie para tubo y carcasa: instalación, montaje, tuberías e indirectos (Seider, 3.ª ed., cap. 22). POR VERIFICAR en el libro", tarea = "T3.2" }
+
+[rediseno]
+arreglo_gv = { valor = "dividido", fuente = "Generador de vapor con el recalentador en dos tramos: menor costo total anualizado en T3.2. Alternativa: serie, el arreglo del Hito 2", tarea = "T3.4" }
+T_tanque_frio_C = { valor = 300.0, fuente = "Tanque frío del óptimo de T3.2 con el recalentador dividido (ΔT mínimo sal-agua de 12,4 K a 100 % de admisión). Es el mínimo adoptado para la sal", tarea = "T3.4" }
+fraccion_max_extraccion_frac = { valor = 0.90, fuente = "Parte máxima del calor de una extracción que reemplaza la bomba de calor. El 10 % restante mantiene el calentador a presión y en servicio, y en el desaireador aporta el vapor que arrastra los gases (criterio propio)", tarea = "T3.4" }
+U_liquido_liquido_W_m2K = { valor = 1000.0, fuente = "Coeficiente global agua-agua de los recuperadores de la purga y del circuito del generador: extremo bajo del rango típico de 850 a 1700 W/(m²·K) (Incropera, Fundamentos de transferencia de calor, cap. 11). POR VERIFICAR en el libro", tarea = "T3.4" }
+margen_congelamiento_K = { valor = 10.0, fuente = "Margen del agua que entra al economizador sobre la temperatura de congelación de la sal (238 °C, Tabla 2): si el tubo queda más frío, la sal se pega a él. Criterio propio, para definir desde qué carga hay que recircular agua del domo", tarea = "T3.3" }
+bomba_calor_en_planta = { valor = 0.0, fuente = "1 = la planta rediseñada conserva la bomba de calor en el CAP3 (Hito 2); 0 = se retira. En T3.4 ninguna colocación paga la inversión mínima de la máquina y su almacén de agua", tarea = "T3.4" }
+etapas_compresor_agua = { valor = 4.0, fuente = "Etapas de compresión de la etapa de vapor de agua, con inyección de condensado entre ellas. La razón total de presiones es ~50 y los compresores de vapor comerciales llegan a ~3 por etapa (Spilling, IEA HPT Annex 58, https://heatpumpingtechnologies.org/content/uploads/sites/70/2022/07/hthpannex58suppliertechnologyspilling.pdf). El Hito 2 la modeló en una sola compresión", tarea = "T3.4" }
+trenes_gv = { valor = 3.0, fuente = "Trenes iguales en paralelo del generador de vapor. Cada uno queda en ~260 MW térmicos, la escala del generador de una planta de torre de 110 MWe con sal (Crescent Dunes)", tarea = "T3.3" }
+razon_circulacion = { valor = 4.0, fuente = "Agua que circula por el evaporador por kg de vapor producido. Orden de magnitud de domos de alta presión: 2,5 a 3,9 en una unidad de 550 MW (Wiener 1977, The Latest Developments in Natural Circulation Boiler Design, Babcock & Wilcox BA-1085)", tarea = "T3.3" }
+dp_circulacion_kPa = { valor = 200.0, fuente = "Altura de las bombas de circulación del domo: ~2 bar para tubos, distribuidores y separadores (orden de magnitud, criterio propio). A ~177 bar el líquido pesa solo ~4 veces más que el vapor y la circulación natural pierde empuje", tarea = "T3.3" }
+eta_bomba_circulacion = { valor = 0.75, fuente = "Rendimiento conjunto bomba-motor de las bombas de circulación (criterio propio, 70-80 %)", tarea = "T3.3" }
+
+[costo_bomba_calor]
+# Cota INFERIOR de la inversión: recipientes y máquina a precio de compra, sin instalar.
+maquina_eur_kW = { valor = 1200.0, fuente = "Bomba de calor industrial de 200 °C, EUR por kW térmico entregado, sin instalación (Olvondo, IEA HPT Annex 58; el rango del informe es 200 a 1500 EUR/kW, https://heatpumpingtechnologies.org/content/uploads/sites/70/2024/04/annex58finalwebinarpresentations.pdf). Dato del proveedor, sin validar por terceros", tarea = "T3.4" }
+maquina_min_eur_kW = { valor = 200.0, fuente = "Extremo bajo del rango de IEA HPT Annex 58, para la sensibilidad", tarea = "T3.4" }
+usd_por_eur = { valor = 1.08, fuente = "Tipo de cambio medio de 2023, ~1,08 USD/EUR (Banco Central Europeo). POR VERIFICAR", tarea = "T3.4" }
+D_recipiente_m = { valor = 4.3, fuente = "Diámetro de los acumuladores de vapor de Charlottenburg, Berlín, 1929: 16 recipientes de 4,3 m por 20 m (MIT CANES 2017, https://energy.mit.edu/wp-content/uploads/2017/12/Light-Water-Reactor-Heat-Storage-for-Peak-Power-and-Increased-Revenue.pdf). Tamaño ya construido y transportable", tarea = "T3.4" }
+L_recipiente_m = { valor = 20.0, fuente = "Largo de los mismos recipientes", tarea = "T3.4" }
+S_admisible_MPa = { valor = 138.0, fuente = "Tensión admisible de un acero al carbono para recipientes (SA-516 grado 70, 20 ksi, ASME II-D). POR VERIFICAR en la norma", tarea = "T3.4" }
+sobreespesor_mm = { valor = 3.0, fuente = "Sobreespesor de corrosión, 1/8 de pulgada (práctica habitual)", tarea = "T3.4" }
+espesor_min_mm = { valor = 12.7, fuente = "Espesor mínimo por rigidez de un recipiente de más de 3 m de diámetro, ~1/2 pulgada (orden de magnitud, criterio propio)", tarea = "T3.4" }
+rho_acero_kg_m3 = { valor = 7861.0, fuente = "Acero al carbono, 0,284 lb/pulg³ (documentación de IDAES-PSE 1.9, unit_costing)", tarea = "T3.4" }
+a = { valor = 8.9552, fuente = "Recipiente horizontal, C = exp(a - b ln W + c ln² W), W en lb entre 1.000 y 920.000, CEPCI 500 (Seider et al., según la documentación de IDAES-PSE 1.9, https://idaes-pse.readthedocs.io/en/1.9.0/technical_specs/core/util/unit_costing.html)", tarea = "T3.4" }
+b = { valor = 0.2330, fuente = "Misma correlación", tarea = "T3.4" }
+c = { valor = 0.04333, fuente = "Misma correlación", tarea = "T3.4" }
+CEPCI_correlacion = { valor = 500.0, fuente = "Índice CEPCI de la correlación", tarea = "T3.4" }
+T_atmosferico_C = { valor = 95.0, fuente = "Bajo esta temperatura el agua se guarda en un tanque sin presión. Su costo no se cobra: la cota sigue siendo inferior", tarea = "T3.4" }

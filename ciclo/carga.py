@@ -155,16 +155,25 @@ class CicloRT:
 
 
 def evaluar(ref: F.Referencia, cond: CP.CondensadorMar, reparto: str, m_frac: float | None = None,
-            T_mar: float | None = None, T_fria: float | None = None) -> CicloRT:
-    """Ciclo completo de carga y descarga para un reparto. T_fria None = la que cierra el pinch (S)."""
+            T_mar: float | None = None, T_fria: float | None = None, arreglo: str = "serie",
+            op: F.OperacionTren | None = None, T_bajo: tuple[float, float] | None = None,
+            etapas: int = 1) -> CicloRT:
+    """Ciclo completo de carga y descarga para un reparto. T_fria None = la que cierra el pinch (S).
+
+    arreglo: el del generador de vapor ("serie" o "dividido", T3.2).
+    op, T_bajo: colocación libre de la bomba de calor (T3.4). op reemplaza a la operación del reparto, que
+        queda solo como nombre; T_bajo = (fría, caliente) [K] del almacén bajo que entrega ese calor.
+    etapas: compresión del vapor de agua en la bomba de calor (1 = Hito 2)."""
+    if (op is None) != (T_bajo is None):
+        raise ValueError("Una colocación libre necesita la operación del tren y las temperaturas del almacén")
     m_frac = supuesto("descarga", "caudal_admision_frac") if m_frac is None else m_frac
     T_mar = dato("unidad", "agua_mar", "T_media_C") + K0 if T_mar is None else T_mar
     t = dato("consorcio_a", "almacenamiento", "horas_descarga_nominal_h") * 3600.0
     eta_res = dato("consorcio_a", "resistencia", "eficiencia")
-    pp = CP.resolver_con_mar(ref, cond, m_frac, T_mar, op=operacion_reparto(reparto))
+    pp = CP.resolver_con_mar(ref, cond, m_frac, T_mar, op=operacion_reparto(reparto) if op is None else op)
     pt = pp.turbina
-    T_f = GV.T_fria_requerida(pt, ref.cfg) if T_fria is None else T_fria
-    gv = GV.perfil_de_punto(pt, ref.cfg, T_fria=T_f)
+    T_f = GV.T_fria_requerida(pt, ref.cfg, arreglo=arreglo) if T_fria is None else T_fria
+    gv = GV.perfil_de_punto(pt, ref.cfg, T_fria=T_f, arreglo=arreglo)
     T_h = gv.T_caliente
     masa = gv.inventario_sal()
     tq = dimensionar_tanques(masa, T_h, T_f)
@@ -178,15 +187,17 @@ def evaluar(ref: F.Referencia, cond: CP.CondensadorMar, reparto: str, m_frac: fl
     # cambia la energía de bombeo por kg: g·H + Δp/ρ).
     E_bs_carga = potencia_bomba_sal(1.0, T_f) * masa
     bc, Tb, masa_b, E_bc, E_bm = None, None, 0.0, 0.0, 0.0
-    if reparto != "ninguno":
+    if T_bajo is not None or (op is None and reparto != "ninguno"):
         T_hot = dato("consorcio_a", "bomba_calor", "T_sumidero_max_C") + K0
         aprox = supuesto("bomba_calor", "aprox_subenfriamiento_K")
-        if reparto == "precal_CAP3":
+        if T_bajo is not None:
+            T_cold, T_hot = T_bajo
+        elif reparto == "precal_CAP3":
             T_cold = pt.estados["salida_BAA"].T + aprox
         else:  # C8: el almacén también calienta el condensado desde la salida del CBP6
             T_cold = _T_retorno_C8(pt) + aprox
         Tb = (T_cold, T_hot)
-        bc = BC.cascada(T_cold, T_hot, T_mar)
+        bc = BC.cascada(T_cold, T_hot, T_mar, etapas)
         Q_b = pt.Q_externo * t
         p_alm = agua.p_sat(T_hot) * 1.05   # 5 % sobre la saturación: el agua sigue líquida
         dh = agua.desde_pT(p_alm, T_hot).h - agua.desde_pT(p_alm, T_cold).h
