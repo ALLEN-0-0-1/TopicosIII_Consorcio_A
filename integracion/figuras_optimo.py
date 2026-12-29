@@ -89,7 +89,7 @@ def figura_perfiles(caso: Caso, carpeta: Path) -> Path:
 
 
 def figura_costo(caso: Caso, carpeta: Path) -> Path:
-    fig, axs = plt.subplots(1, 2, figsize=(ANCHO_INFORME_IN, 4.2))
+    fig, axs = plt.subplots(1, 2, figsize=(ANCHO_INFORME_IN, 4.8))
     ref = O.costear(caso.h2)
     cur = {a: [O.costear(d) for d in ds] for a, ds in caso.disenos.items()}
     # Sobre 27 K el mínimo pasa al extremo caliente (565 - 538 °C) y ya no crece: ahí termina la curva.
@@ -116,9 +116,10 @@ def figura_costo(caso: Caso, carpeta: Path) -> Path:
     axs[1].set_title("Componentes, recalentador dividido")
     for ax in axs:
         ax.set_xlabel("ΔT mínimo sal-agua [K]")
+        ax.xaxis.set_major_locator(plt.MultipleLocator(5))
         ax.yaxis.set_major_formatter(lambda t, _: _coma(t, 1))
         _estilo(ax)
-        leyenda(ax, ncol=2)
+        leyenda(ax, ncol=1)   # una columna: cabe también con tipografías más anchas
     ruta = guardar(fig, carpeta / "h3_T3_2b_costo_total.png")
     plt.close(fig)
     return ruta
