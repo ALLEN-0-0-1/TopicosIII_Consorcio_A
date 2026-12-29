@@ -193,3 +193,43 @@ T_purga_final_C = { valor = 40.0, fuente = "Temperatura a la que la purga se ent
 [auxiliares_calor]
 T_ref_generador_ent_C = { valor = 45.0, fuente = "Circuito cerrado de refrigeración del generador y del aceite: retorna caliente a ~45 °C (orden de magnitud, criterio propio). El calor es la pérdida del generador del balance, (1 - η) por el trabajo en el eje", tarea = "T3.1" }
 T_ref_generador_sal_C = { valor = 35.0, fuente = "Ídem: el circuito cerrado se enfría hasta ~35 °C (orden de magnitud, criterio propio)", tarea = "T3.1" }
+
+[economia]
+# Costos usados por la optimización de ΔT_mín (T3.2). El CAPEX completo de la planta es del Hito 4.
+CEPCI_base = { valor = 797.9, fuente = "Índice CEPCI medio anual de 2023, último promedio anual con valor publicado en fuente abierta (Chemical Engineering, septiembre de 2024, https://www.chemengonline.com/wp-content/uploads/2024/08/19_CHE_0924_EconInd_p45.pdf). Todos los costos del Hito 3 quedan en USD de 2023. El promedio de 2025 es solo 1,6 % mayor que el de 2024", tarea = "T3.2" }
+CEPCI_2011 = { valor = 585.7, fuente = "Índice CEPCI medio anual de 2011 (serie publicada por Chemical Engineering). Actualiza los costos del almacén de sal", tarea = "T3.2" }
+tasa_descuento_frac = { valor = 0.10, fuente = "Tasa de descuento real anual, 10 %, usual en la planificación eléctrica chilena. POR VERIFICAR con el decreto o informe de la CNE que se cite. Sensibilidad de 6 a 12 %", tarea = "T3.2" }
+vida_anos = { valor = 25.0, fuente = "Vida económica del almacén y del generador de vapor: 25 años, orden de magnitud de centrales de torre con sal (criterio propio)", tarea = "T3.2" }
+horas_equivalentes_h = { valor = 501.5, fuente = "Horas equivalentes al año a potencia de descarga de diseño, resultado del despacho anual de T2.6 (62,7 ciclos de 8 h). Sensibilidad con los 300 ciclos de la Tabla 2 del enunciado", tarea = "T3.2" }
+precio_compra_usd_mwh = { valor = 14.02, fuente = "Precio medio de la energía comprada, resultado del despacho anual de T2.6 (Lagunillas 220 kV, 2025)", tarea = "T3.2" }
+precio_venta_usd_mwh = { valor = 144.61, fuente = "Precio medio de la energía vendida, resultado del despacho anual de T2.6 (Lagunillas 220 kV, 2025)", tarea = "T3.2" }
+
+[costo_almacen_sal]
+# Componentes que crecen con la masa de sal. Fuente común: Glatzmaier 2011, NREL/TP-5500-53066, Tabla 1.
+medio_usd_kwh_t = { valor = 12.10, fuente = "Sal instalada y fundida, almacén directo de dos tanques, USD de 2011 por kWh térmico (Glatzmaier 2011, NREL/TP-5500-53066, Tabla 1; sal a 1,23 USD/kg). Llevado a masa y a 2023 da ~1,9 USD/kg, del orden de las ofertas actuales", tarea = "T3.2" }
+tanque_caliente_usd_kwh_t = { valor = 7.04, fuente = "Tanque caliente de acero inoxidable 321, instalado, USD de 2011 (Glatzmaier 2011, Tabla 1)", tarea = "T3.2" }
+tanque_frio_usd_kwh_t = { valor = 3.14, fuente = "Tanque frío de acero al carbono, instalado, USD de 2011 (Glatzmaier 2011, Tabla 1)", tarea = "T3.2" }
+fundacion_usd_kwh_t = { valor = 2.65, fuente = "Soportes, fundaciones y obras de los tanques, USD de 2011 (Glatzmaier 2011, Tabla 1). Tuberías, instrumentación y bombas no se incluyen: casi no dependen de ΔT_mín", tarea = "T3.2" }
+T_caliente_ref_C = { valor = 565.0, fuente = "Tanque caliente del caso base de Glatzmaier 2011. Con la T fría convierte USD/kWh térmico en USD/kg de sal", tarea = "T3.2" }
+T_fria_ref_C = { valor = 293.0, fuente = "Tanque frío del caso base de Glatzmaier 2011. Queda fuera del rango de Zavoico (300-600 °C): el cp se toma como el valor medio entre 300 y 565 °C", tarea = "T3.2" }
+
+[coeficientes_gv]
+U_economizador_W_m2K = { valor = 1940.0, fuente = "Coeficiente global del precalentador sal-agua del bloque de potencia de Solar Two (Flueckiger, Iverson, Garimella y Pacheco 2014, Applied Energy 113, 86-96, Tabla 1)", tarea = "T3.2" }
+U_evaporador_W_m2K = { valor = 1392.0, fuente = "Coeficiente global del evaporador sal-agua de Solar Two (Flueckiger et al. 2014, Tabla 1)", tarea = "T3.2" }
+U_sobrecalentador_W_m2K = { valor = 911.0, fuente = "Coeficiente global del sobrecalentador sal-vapor de Solar Two (Flueckiger et al. 2014, Tabla 1)", tarea = "T3.2" }
+h_vapor_vivo_W_m2K = { valor = 3607.0, fuente = "Coeficiente de película del vapor en el sobrecalentador de una planta CSP de 50 MWe a 10,6 MPa (González-Gómez et al. 2017, Energy 123, 314-325, doi:10.1016/j.energy.2017.02.002). Con U del sobrecalentador permite despejar la resistencia del lado de la sal", tarea = "T3.2" }
+h_vapor_recalentado_W_m2K = { valor = 992.0, fuente = "Coeficiente de película del vapor en el recalentador de la misma planta (González-Gómez et al. 2017). Es bajo por la baja densidad del vapor a presión de recalentado. No hay un U publicado de recalentador en Solar Two: se combina con la resistencia de la sal de su sobrecalentador", tarea = "T3.2" }
+
+[costo_intercambiador]
+# C_P(CS) = exp(a - b ln A + c ln² A), A en pie² (Seider et al., cap. 22; coeficientes según IDAES-PSE).
+a = { valor = 11.3852, fuente = "Tubos en U, acero al carbono (Seider, Seader, Lewin y Widagdo, Product and Process Design Principles, 3.ª ed., ec. 22.43; según la documentación de IDAES-PSE 1.9, unit_costing). Tubos en U porque absorben la dilatación entre 565 y 250 °C", tarea = "T3.2" }
+b = { valor = 0.9186, fuente = "Misma correlación (tubos en U)", tarea = "T3.2" }
+c = { valor = 0.0979, fuente = "Misma correlación (tubos en U)", tarea = "T3.2" }
+CEPCI_correlacion = { valor = 500.0, fuente = "Índice CEPCI de la correlación", tarea = "T3.2" }
+A_max_m2 = { valor = 1114.8, fuente = "Área máxima por carcasa, 12.000 pie² (límite superior del rango de la correlación de Seider; el inferior es 150 pie²). Sobre ese tamaño se usan carcasas en paralelo. POR VERIFICAR el rango en el libro", tarea = "T3.2" }
+A_min_m2 = { valor = 13.9, fuente = "Área mínima de la correlación, 150 pie². POR VERIFICAR el rango en el libro", tarea = "T3.2" }
+FM_inox_a = { valor = 2.70, fuente = "Factor de material F_M = a + (A/100 pie²)^b, carcasa y tubos de acero inoxidable: sobrecalentador y recalentador, con sal hasta 565 °C (Seider, 3.ª ed., ec. 22.44)", tarea = "T3.2" }
+FM_inox_b = { valor = 0.07, fuente = "Mismo factor, exponente de acero inoxidable", tarea = "T3.2" }
+FM_CrMo_a = { valor = 1.70, fuente = "Factor de material, carcasa y tubos de acero Cr-Mo: economizador y evaporador, con sal hasta ~450 °C (Seider, 3.ª ed., ec. 22.44)", tarea = "T3.2" }
+FM_CrMo_b = { valor = 0.07, fuente = "Mismo factor, exponente de Cr-Mo", tarea = "T3.2" }
+F_modulo = { valor = 3.17, fuente = "Factor de módulo desnudo de Guthrie para tubo y carcasa: instalación, montaje, tuberías e indirectos (Seider, 3.ª ed., cap. 22). POR VERIFICAR en el libro", tarea = "T3.2" }

@@ -212,14 +212,19 @@ TITULOS_SUPUESTOS = {
     "integracion": "Integración energética: contribuciones a ΔT_mín (T3.1)",
     "tratamiento_agua": "Reposición y purga de agua del ciclo (T3.1)",
     "auxiliares_calor": "Refrigeración del generador y auxiliares (T3.1)",
+    "economia": "Bases económicas (T3.2)",
+    "costo_almacen_sal": "Costo del almacén de sal (T3.2)",
+    "coeficientes_gv": "Coeficientes de transferencia del generador de vapor (T3.2)",
+    "costo_intercambiador": "Costo de los intercambiadores (T3.2)",
 }
 
 # Unidad deducida del sufijo de la clave (convención del archivo: la unidad va al final del nombre).
 # Se prueba de más largo a más corto para que "_MW_K" no se lea como "_K".
 _UNIDADES_SUFIJO = [
+    ("_usd_kwh_t", "USD/kWh térmico"), ("_usd_mwh", "USD/MWh"), ("_W_m2K", "W/(m²·K)"), ("_anos", "años"), ("_W_m2", "W/m²"),
     ("_J_molK", "J/(mol·K)"), ("_MJ_kg", "MJ/kg"), ("_MW_K", "MW/K"), ("_kg_s", "kg/s"),
     ("_g_kg", "g/kg"), ("_MPa", "MPa"), ("_kPa", "kPa"), ("_MW", "MW"), ("_m2", "m²"), ("_in", "in"),
-    ("_m", "m"), ("_C", "°C"), ("_K", "K"), ("_frac", "-"),
+    ("_m", "m"), ("_C", "°C"), ("_K", "K"), ("_h", "h"), ("_frac", "-"),
 ]
 # Fracciones con base explícita: másica (kg/kg) o molar (mol/mol). Las demás "_frac" son relaciones
 # adimensionales (caída de presión relativa, parte de un caudal) y se muestran como "-".

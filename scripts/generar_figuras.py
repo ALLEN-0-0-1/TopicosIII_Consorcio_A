@@ -175,6 +175,13 @@ def t31_pinch(carpeta: Path) -> list[Path]:
     return figuras_pinch.generar(carpeta / "figuras", carpeta / "tablas")
 
 
+@figura(3)
+def t32_optimo_dT(carpeta: Path) -> list[Path]:
+    """T3.2: ΔT mínimo óptimo del generador de vapor, área contra almacén de sal."""
+    from integracion import figuras_optimo
+    return figuras_optimo.generar(carpeta / "figuras", carpeta / "tablas")
+
+
 # --- Ejecución ---------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
