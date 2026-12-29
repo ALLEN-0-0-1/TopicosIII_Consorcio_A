@@ -16,7 +16,7 @@ necesita más energía de carga y la potencia de carga está limitada a 150 MW.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ciclo import carga as CG
 from economia import costos as K
@@ -26,6 +26,7 @@ from parametros import dato, supuesto
 from propiedades import agua
 
 K0 = 273.15
+HORAS_ANO = 8760.0
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,25 @@ class Valor:
     @property
     def neto(self) -> float:
         return self.valor - self.CRF * self.inversion
+
+
+def ciclos_maximos(rt: CG.CicloRT) -> float:
+    """Ciclos completos que caben en un año: cargar a la potencia máxima y después descargar, sin parar nunca."""
+    return HORAS_ANO / (rt.horas_carga() + rt.t_desc / 3600.0)
+
+
+def ciclos_equilibrio(c: ResultadoColocacion, base: ResultadoColocacion, eco: O.Economia | None = None,
+                      eur_kW: float | None = None) -> float | None:
+    """Ciclos al año desde los que la bomba de calor paga su inversión; None si no la paga nunca.
+
+    Con precios fijos el valor es una recta en los ciclos: crece con lo que gana cada ciclo y parte de lo que
+    cambia la inversión en sal. Es None si la bomba de calor hace perder dinero en cada ciclo."""
+    eco = O.Economia.base() if eco is None else eco
+    t = c.rt_adm.t_desc / 3600.0
+    n1, n2 = 50.0, 100.0
+    y1, y2 = (evaluar(c, base, replace(eco, horas=n * t), eur_kW).neto for n in (n1, n2))
+    m = (y2 - y1) / (n2 - n1)
+    return n1 - y1 / m if m > 0 else None
 
 
 def _margen(rt: CG.CicloRT, eco: O.Economia) -> float:

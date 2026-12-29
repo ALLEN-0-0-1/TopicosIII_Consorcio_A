@@ -5,6 +5,7 @@ h3_T3_4_colocacion       datos de la figura, con el salto del mar y la admisión
 h3_T3_4b_valor           lo que vale al año contra lo que cuestan sus equipos
 h3_T3_4_valor            datos de la figura b
 h3_T3_4_valor_sensibilidad  resultado neto con otros costos y otros ciclos
+h3_T3_4_ciclos           ciclos al año desde los que se pagaría, y los que caben
 h3_T3_4_modificaciones   dos modificaciones según el principio más/menos
 h3_T3_4_recuperadores    red de recuperación de la purga y del generador
 h3_T3_6a_pliegue         gran compuesta con tres colocaciones de la bomba de calor
@@ -52,6 +53,7 @@ class Caso:
     division: M.DivisionRecalentador
     valores: list[V.Valor]
     sensibilidad: list[tuple[str, list[V.Valor]]]
+    equilibrio: list[tuple[float | None, float | None, float]]   # ciclos: base, máquina barata, máximos
 
 
 def _evaluar(claves):
@@ -101,7 +103,10 @@ def resolver() -> Caso:
     obj = P.tabla_problema(sin_aux).QH_min + extra - P.tabla_problema(con_aux).QH_min
     return Caso(col, cs, pl, L.calor_maximo(cs, T_ent, dT), M.recuperar_purga(pt, ref.cfg, gv, beta), obj,
                 M.dividir_recalentador(pt, ref.cfg, d["T_fria"]), [V.evaluar(c, col[0]) for c in col[1:]],
-                sensibilidad_valor(col))
+                sensibilidad_valor(col),
+                [(V.ciclos_equilibrio(c, col[0]), V.ciclos_equilibrio(
+                    c, col[0], eur_kW=supuesto("costo_bomba_calor", "maquina_min_eur_kW")), V.ciclos_maximos(c.rt_adm))
+                 for c in col[1:]])
 
 
 def figura_colocacion(caso: Caso, carpeta: Path) -> Path:
@@ -209,6 +214,16 @@ def tablas(caso: Caso, carpeta: Path) -> list[Path]:
         "Resultado neto de la bomba de calor con otros costos y otros ciclos [miles de USD/año]",
         "Negativo: conviene cargar solo con resistencias. Más ciclos al año se evalúan con los mismos precios medios.",
         ancho=True)
+    nunca = lambda n: "Nunca" if n is None else "Más de 1000" if n > 1000 else _coma(n, 0)  # noqa: E731
+    res += escribir_ambas(
+        carpeta, "h3_T3_4_ciclos",
+        [dict(n=v.nombre, a=nunca(a), b=nunca(b), m=m) for v, (a, b, m) in zip(caso.valores, caso.equilibrio)],
+        [Columna("n", "Dónde entrega"), Columna("a", "Ciclos al año para pagarse"),
+         Columna("b", "Ídem, máquina al costo más bajo publicado"), Columna("m", "Ciclos completos que caben en un año", 0)],
+        "Ciclos al año desde los que se paga la bomba de calor",
+        "Precios medios del despacho anual, iguales para cualquier número de ciclos: con más ciclos se compra más caro y se "
+        "vende más barato, así que el número real es mayor. Nunca: pierde dinero en cada ciclo. Los ciclos que caben "
+        "suponen cargar a la potencia máxima y descargar 8 h sin ninguna pausa.", ancho=True)
     d, u = caso.division, caso.purga
     res += escribir_ambas(
         carpeta, "h3_T3_4_modificaciones",

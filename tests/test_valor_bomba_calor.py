@@ -80,3 +80,13 @@ def test_la_bomba_de_calor_aporta_pero_no_se_paga(cap3):
     assert V.evaluar(c, base, O.Economia.base(horas=2400.0), 200.0).neto < 0
     with pytest.raises(ValueError):
         V.evaluar(base, base)
+
+
+def test_ciclos_de_equilibrio(cap3):
+    """En el equilibrio el resultado neto es cero, y en el CAP3 eso pide más ciclos de los que caben."""
+    c, base = cap3
+    n = V.ciclos_equilibrio(c, base)
+    assert V.evaluar(c, base, O.Economia.base(horas=8 * n)).neto == pytest.approx(0.0, abs=1.0)
+    assert V.ciclos_equilibrio(c, base, eur_kW=200.0) < n
+    maximo = V.ciclos_maximos(c.rt_adm)
+    assert maximo == pytest.approx(8760 / (c.rt_adm.E_carga / 150e6 / 3600 + 8)) and 62.7 < maximo < n
